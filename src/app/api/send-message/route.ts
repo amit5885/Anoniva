@@ -3,7 +3,7 @@ import UserModel from "@/model/User";
 import { Message } from "@/model/User";
 import { NextResponse } from "next/server";
 import { sendMessageSchema } from "@/schemas/messageSchema";
-import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { checkRateLimit, getClientIp, tooManyAttempts } from "@/lib/rateLimit";
 
 export async function POST(request: Request) {
   try {
@@ -19,13 +19,7 @@ export async function POST(request: Request) {
 
     const retryAfter = await checkRateLimit("sendMessage", getClientIp(request));
     if (retryAfter !== null) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Too many attempts, please try again later",
-        },
-        { status: 429, headers: { "Retry-After": String(retryAfter) } },
-      );
+      return tooManyAttempts(retryAfter);
     }
 
     const user = await UserModel.findOne({ username });

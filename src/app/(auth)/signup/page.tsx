@@ -81,7 +81,7 @@ const SignupPage = () => {
         title: "Signup successful",
         description: response.data.message,
       });
-      router.replace(`/verify/${username}`);
+      router.replace(`/verify/${data.username}`);
     } catch (err) {
       if (err instanceof Error) {
         const axiosError = err as AxiosError<apiResponse>;

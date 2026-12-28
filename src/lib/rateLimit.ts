@@ -1,5 +1,8 @@
 import { createHmac } from "node:crypto";
+import { NextResponse } from "next/server";
 import RateLimitModel from "@/model/RateLimit";
+
+export const TOO_MANY_ATTEMPTS = "Too many attempts, please try again later";
 
 const MINUTE = 60_000;
 
@@ -7,6 +10,10 @@ const LIMITS = {
   sendMessage: { max: 20, windowMs: 10 * MINUTE },
   suggestMessages: { max: 10, windowMs: 10 * MINUTE },
   verifyCode: { max: 10, windowMs: 15 * MINUTE },
+  signupPerIp: { max: 20, windowMs: 60 * MINUTE },
+  signupPerEmail: { max: 5, windowMs: 60 * MINUTE },
+  loginPerIp: { max: 50, windowMs: 15 * MINUTE },
+  loginPerIpAndAccount: { max: 10, windowMs: 15 * MINUTE },
 } as const;
 
 /**
@@ -40,11 +47,20 @@ export async function checkRateLimit(
 }
 
 /**
- * Relies on the hosting proxy to set x-forwarded-for (Vercel overwrites any
- * value the client sends).
+ * Reads the client IP from the x-forwarded-for value. Relies on the hosting
+ * proxy to set it (Vercel overwrites any value the client sends).
  */
+export function parseClientIp(forwardedFor: string | null | undefined): string {
+  return forwardedFor?.split(",")[0].trim() || "unknown";
+}
+
 export function getClientIp(request: Request): string {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown"
+  return parseClientIp(request.headers.get("x-forwarded-for"));
+}
+
+export function tooManyAttempts(retryAfter: number) {
+  return NextResponse.json(
+    { success: false, message: TOO_MANY_ATTEMPTS },
+    { status: 429, headers: { "Retry-After": String(retryAfter) } },
   );
 }

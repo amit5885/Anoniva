@@ -1,76 +1,82 @@
+import { randomInt } from "node:crypto";
+import { mongo } from "mongoose";
 import dbConnect from "@/lib/dbconnect";
 import UserModel from "@/model/User";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { signupSchema } from "@/schemas/signupSchema";
 import { sendVerificationEmail } from "@/helpers/sendVerificationEmail";
+import { checkRateLimit, getClientIp, tooManyAttempts } from "@/lib/rateLimit";
+
+const CODE_LIFETIME_MS = 15 * 60_000;
+
+function badRequest(message: string) {
+  return NextResponse.json({ success: false, message }, { status: 400 });
+}
 
 export async function POST(request: Request) {
   try {
     await dbConnect();
     const parsed = signupSchema.safeParse(await request.json());
     if (!parsed.success) {
-      return NextResponse.json(
-        { success: false, message: parsed.error.issues[0].message },
-        { status: 400 },
-      );
+      return badRequest(parsed.error.issues[0].message);
     }
     const { username, email, password } = parsed.data;
 
-    const existingUserVerifiedByUsername = await UserModel.findOne({
-      username,
-      isVerified: true,
-    });
+    const retryAfter =
+      (await checkRateLimit("signupPerIp", getClientIp(request))) ??
+      (await checkRateLimit("signupPerEmail", email.toLowerCase()));
+    if (retryAfter !== null) {
+      return tooManyAttempts(retryAfter);
+    }
 
-    if (existingUserVerifiedByUsername) {
-      return NextResponse.json(
-        { success: false, message: "User already exists" },
-        { status: 400 },
+    const now = new Date();
+    const usernameHolder = await UserModel.findOne({ username });
+    const heldByOther = usernameHolder && usernameHolder.email !== email;
+
+    if (heldByOther && usernameHolder.isVerified) {
+      return badRequest("User already exists");
+    }
+    if (heldByOther && usernameHolder.verifyCodeExpiry > now) {
+      return badRequest(
+        "Username is reserved by an unfinished signup, please try again in 15 minutes",
       );
     }
 
-    const verifyCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const existingUserByEmail = await UserModel.findOne({ email });
+    if (existingUserByEmail?.isVerified) {
+      return badRequest("User already exists");
+    }
 
-    const existingUserByEmail = await UserModel.findOne({
-      email,
-    });
+    if (heldByOther) {
+      // Release a name held by a signup that was never finished. The filter is
+      // repeated so an account that has changed since the check is kept.
+      await UserModel.deleteOne({
+        _id: usernameHolder._id,
+        isVerified: false,
+        verifyCodeExpiry: { $lte: now },
+      });
+    }
+
+    const verifyCode = randomInt(100000, 1000000).toString();
+    const pendingSignup = {
+      username,
+      password: await bcrypt.hash(password, 10),
+      verifyCode,
+      verifyCodeExpiry: new Date(now.getTime() + CODE_LIFETIME_MS),
+    };
 
     if (existingUserByEmail) {
-      if (existingUserByEmail.isVerified) {
-        return NextResponse.json(
-          { success: false, message: "User already exists" },
-          { status: 400 },
-        );
-      } else {
-        const hashedPassword = await bcrypt.hash(password, 10);
-        existingUserByEmail.password = hashedPassword;
-        existingUserByEmail.verifyCode = verifyCode;
-        existingUserByEmail.verifyCodeExpiry = new Date(Date.now() + 900000);
-
-        await existingUserByEmail.save();
-      }
-      if (existingUserByEmail.verifyCodeExpiry < new Date()) {
-        existingUserByEmail.verifyCode = verifyCode;
-        existingUserByEmail.verifyCodeExpiry = new Date(Date.now() + 900000);
-        await existingUserByEmail.save();
-      }
+      existingUserByEmail.set(pendingSignup);
+      await existingUserByEmail.save();
     } else {
-      const hashedPassword = await bcrypt.hash(password, 10);
-      const expiryDate = new Date();
-      expiryDate.setMinutes(expiryDate.getMinutes() + 15);
-
-      const newUser = new UserModel({
-        username,
+      await UserModel.create({
+        ...pendingSignup,
         email,
-        password: hashedPassword,
-        verifyCode,
-        verifyCodeExpiry: expiryDate,
         isVerified: false,
         isAcceptingMessages: true,
         messages: [],
       });
-
-      await newUser.save();
     }
 
     //Send verification email
@@ -95,6 +101,10 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (err) {
+    // The unique index caught two signups racing for the same name or email.
+    if (err instanceof mongo.MongoServerError && err.code === 11000) {
+      return badRequest("User already exists");
+    }
     if (err instanceof Error) {
       console.log(err.message);
     }

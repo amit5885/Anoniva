@@ -57,6 +57,76 @@ describe("POST /api/signup", () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
+  it("moves a pending signup to a new username", async () => {
+    await signup(jsonRequest(newUser));
+    const res = await signup(jsonRequest({ ...newUser, username: "robert" }));
+    expect(res.status).toBe(201);
+    expect(await UserModel.countDocuments()).toBe(1);
+
+    const { verifyCode } = (await UserModel.findOne({ username: "robert" }))!;
+    const verified = await verify(
+      jsonRequest({ username: "robert", code: verifyCode }),
+    );
+    expect(verified.status).toBe(200);
+  });
+
+  it("reserves a username only until the pending code expires", async () => {
+    const pending = await createUser({ isVerified: false });
+    const claim = () => signup(jsonRequest({ ...newUser, username: "alice" }));
+
+    expect((await claim()).status).toBe(400);
+    expect(await UserModel.exists({ _id: pending._id })).not.toBeNull();
+
+    await UserModel.updateOne(
+      { _id: pending._id },
+      { verifyCodeExpiry: new Date(Date.now() - 1000) },
+    );
+    expect((await claim()).status).toBe(201);
+    const users = await UserModel.find({ username: "alice" });
+    expect(users.map((u) => u.email)).toEqual(["bob@example.com"]);
+  });
+
+  it("never releases a verified username, even with an old code", async () => {
+    await createUser({ verifyCodeExpiry: new Date(0) });
+    const res = await signup(jsonRequest({ ...newUser, username: "alice" }));
+    expect(res.status).toBe(400);
+    expect((await UserModel.findOne({ username: "alice" }))!.email).toBe(
+      "alice@example.com",
+    );
+  });
+
+  it("gives a username to only one of two simultaneous signups", async () => {
+    await UserModel.init();
+    const responses = await Promise.all(
+      ["a@example.com", "b@example.com"].map((email) =>
+        signup(jsonRequest({ ...newUser, email })),
+      ),
+    );
+    expect(responses.map((r) => r.status).sort()).toEqual([201, 400]);
+  });
+
+  it("limits emails to one address and signups from one sender", async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const res = await signup(jsonRequest(newUser, { ip: `198.51.100.${i}` }));
+      statuses.push(res.status);
+    }
+    expect(statuses).toEqual([201, 201, 201, 201, 201, 429]);
+    expect(sendEmail).toHaveBeenCalledTimes(5);
+
+    let last = 0;
+    for (let i = 0; i < 21; i++) {
+      const res = await signup(
+        jsonRequest(
+          { ...newUser, username: `user${i}`, email: `u${i}@example.com` },
+          { ip: "192.0.2.1" },
+        ),
+      );
+      last = res.status;
+    }
+    expect(last).toBe(429);
+  });
+
   it.each([
     { ...newUser, username: { $ne: null } },
     { ...newUser, username: "a" },

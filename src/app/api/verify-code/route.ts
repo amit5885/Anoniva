@@ -2,7 +2,7 @@ import dbConnect from "@/lib/dbconnect";
 import UserModel from "@/model/User";
 import { NextResponse } from "next/server";
 import { verifyRequestSchema } from "@/schemas/verifySchema";
-import { checkRateLimit } from "@/lib/rateLimit";
+import { checkRateLimit, tooManyAttempts } from "@/lib/rateLimit";
 
 export async function POST(request: Request) {
   try {
@@ -20,13 +20,7 @@ export async function POST(request: Request) {
     // Limited per account, not per IP, so changing IP doesn't allow more guesses.
     const retryAfter = await checkRateLimit("verifyCode", decodedUsername);
     if (retryAfter !== null) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Too many attempts, please try again later",
-        },
-        { status: 429, headers: { "Retry-After": String(retryAfter) } },
-      );
+      return tooManyAttempts(retryAfter);
     }
 
     const user = await UserModel.findOne({ username: decodedUsername });
