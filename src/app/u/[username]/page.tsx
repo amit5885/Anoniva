@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { messageSchema } from "@/schemas/messageSchema";
@@ -42,7 +42,7 @@ const UserPage = () => {
     resolver: zodResolver(messageSchema),
   });
 
-  const messageContent = form.watch("content");
+  const messageContent = useWatch({ control: form.control, name: "content" });
 
   const handleSuggestMessages = (message: string) => {
     form.setValue("content", message);
@@ -173,7 +173,6 @@ const UserPage = () => {
                 <Button
                   key={index}
                   variant="outline"
-                  className="mb-2"
                   onClick={() => handleSuggestMessages(message)}
                 >
                   {message}

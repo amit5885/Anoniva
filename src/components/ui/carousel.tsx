@@ -111,6 +111,8 @@ const Carousel = React.forwardRef<
         return
       }
 
+      // Embla is an external system; read its initial state once it is ready.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       onSelect(api)
       api.on("reInit", onSelect)
       api.on("select", onSelect)

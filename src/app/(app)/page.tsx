@@ -16,14 +16,9 @@ import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
 
 function Home() {
-  const [isClient, setIsClient] = React.useState(false);
-
-  React.useEffect(() => {
-    setIsClient(true);
-  }, []);
   return (
     <>
-      <main className="flex flex-grow flex-col items-center justify-center px-4 md:px-24 py-4 min-h-screen ">
+      <main className="flex grow flex-col items-center justify-center px-4 md:px-24 py-4 min-h-screen ">
         {/* hero section */}
         <section className="container mx-auto px-4 pt-20 pb-16">
           <div className="text-center space-y-6 max-w-3xl mx-auto">
@@ -54,35 +49,33 @@ function Home() {
             </div>
           </div>
         </section>
-        {isClient && (
-          <section className="w-full max-w-sm">
-            <Carousel
-              plugins={[Autoplay({ delay: 2000 })]}
-              className="shadow-xl"
-            >
-              <CarouselContent>
-                {messages.map((message, index) => (
-                  <CarouselItem key={index}>
-                    <div className="p-1">
-                      <Card>
-                        <CardHeader>
-                          <CardTitle>{message.title}</CardTitle>
-                        </CardHeader>
-                        <CardContent className="flex aspect-square items-center justify-center p-6">
-                          <span className="text-lg font-semibold">
-                            {message.content}
-                          </span>
-                        </CardContent>
-                      </Card>
-                    </div>
-                  </CarouselItem>
-                ))}{" "}
-              </CarouselContent>
-              <CarouselPrevious />
-              <CarouselNext />
-            </Carousel>
-          </section>
-        )}
+        <section className="w-full max-w-sm">
+          <Carousel
+            plugins={[Autoplay({ delay: 2000 })]}
+            className="shadow-xl"
+          >
+            <CarouselContent>
+              {messages.map((message, index) => (
+                <CarouselItem key={index}>
+                  <div className="p-1">
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>{message.title}</CardTitle>
+                      </CardHeader>
+                      <CardContent className="flex aspect-square items-center justify-center p-6">
+                        <span className="text-lg font-semibold">
+                          {message.content}
+                        </span>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </CarouselItem>
+              ))}{" "}
+            </CarouselContent>
+            <CarouselPrevious />
+            <CarouselNext />
+          </Carousel>
+        </section>
       </main>
 
       <footer className="container mx-auto p-4 md:p-6">

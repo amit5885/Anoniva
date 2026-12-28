@@ -33,7 +33,7 @@ export async function checkRateLimit(
   const { count } = await RateLimitModel.findOneAndUpdate(
     { _id: `${action}:${hash}:${window}` },
     { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(windowEnd) } },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
 
   return count > max ? Math.ceil((windowEnd - now) / 1000) : null;

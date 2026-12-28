@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render } from "@react-email/components";
+import { render } from "react-email";
 import { createUser, jsonRequest } from "../setup/helpers";
 import UserModel from "@/model/User";
 

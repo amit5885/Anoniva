@@ -125,13 +125,13 @@ const SignupPage = () => {
                     />
                   </FormControl>
                   {isCheckingUsername && <Loader2 className="animate-spin" />}
-                  {
+                  {usernameMessage && (
                     <p
                       className={`text-sm ${usernameMessage === "Username is available" ? "text-green-500" : "text-red-500"}`}
                     >
                       {usernameMessage}
                     </p>
-                  }
+                  )}
                   <FormMessage />
                 </FormItem>
               )}

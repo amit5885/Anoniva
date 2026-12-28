@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       {
         isAcceptingMessages: acceptMessages,
       },
-      { new: true },
+      { returnDocument: "after" },
     );
     if (!updatedUser) {
       return NextResponse.json(

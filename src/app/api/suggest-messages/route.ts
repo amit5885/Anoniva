@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       model: google("gemini-3.5-flash-lite"),
       prompt,
       // Includes the model's thinking tokens, so leave headroom.
-      maxTokens: 1000,
+      maxOutputTokens: 1000,
       temperature: 0.8,
     });
 

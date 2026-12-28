@@ -3,7 +3,7 @@ import { useState, useCallback, useEffect } from "react";
 import { Message } from "@/model/User";
 import { useToast } from "@/hooks/use-toast";
 import { useSession } from "next-auth/react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { acceptMessageSchema } from "@/schemas/acceptMessageSchema";
 import axios, { AxiosError } from "axios";
@@ -24,28 +24,14 @@ function DashboardPage() {
   const { data: session } = useSession();
 
   const username = session?.user?.username;
-  const [profileUrl, setProfileUrl] = useState("");
-
-  useEffect(() => {
-    const baseUrl = `${window.location.protocol}//${window.location.host}`;
-    setProfileUrl(`${baseUrl}/u/${username}`);
-  }, [username]);
-
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(profileUrl);
-    toast({
-      title: "Copied",
-      description: "Profile URL copied to clipboard",
-    });
-  };
 
   const form = useForm({
     resolver: zodResolver(acceptMessageSchema),
   });
 
-  const { register, watch, setValue } = form;
+  const { register, control, setValue } = form;
 
-  const acceptMessages = watch("acceptMessages");
+  const acceptMessages = useWatch({ control, name: "acceptMessages" });
 
   // optimistic ui
   const handleDeleteMessage = (messageId: string) => {
@@ -105,6 +91,8 @@ function DashboardPage() {
   useEffect(() => {
     if (!session || !session.user) return;
 
+    // Loads from the API; the flagged setState is only the loading flag.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchMessages();
     fetchAcceptMessage();
   }, [session, setValue, fetchMessages, fetchAcceptMessage]);
@@ -141,6 +129,17 @@ function DashboardPage() {
       </div>
     );
   }
+
+  // Safe to use window: there is no session during server rendering.
+  const profileUrl = `${window.location.origin}/u/${username}`;
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(profileUrl);
+    toast({
+      title: "Copied",
+      description: "Profile URL copied to clipboard",
+    });
+  };
 
   return (
     <div className="my-8 mx-4 md:mx-8 lg:mx-auto p-6 bg-white rounded w-full max-w-6xl">

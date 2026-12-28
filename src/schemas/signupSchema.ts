@@ -10,7 +10,7 @@ export const usernameValidation = z
 
 export const signupSchema = z.object({
   username: usernameValidation,
-  email: z.string().email({ message: "Please enter a valid email address" }),
+  email: z.email({ message: "Please enter a valid email address" }),
   password: z
     .string()
     .min(8, { message: "Password must be atleast 8 characters" }),
