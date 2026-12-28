@@ -1,6 +1,10 @@
 import dbConnect from "@/lib/dbconnect";
 import UserModel from "@/model/User";
 import { Message } from "@/model/User";
+import { Types } from "mongoose";
+import BlockModel from "@/model/Block";
+import MessageSenderModel from "@/model/MessageSender";
+import { getSenderHash, SENDER_LIFETIME_MS } from "@/lib/sender";
 import { NextResponse } from "next/server";
 import { sendMessageSchema } from "@/schemas/messageSchema";
 import { checkRateLimit, getClientIp, tooManyAttempts } from "@/lib/rateLimit";
@@ -17,7 +21,8 @@ export async function POST(request: Request) {
     }
     const { username, content } = parsed.data;
 
-    const retryAfter = await checkRateLimit("sendMessage", getClientIp(request));
+    const ip = getClientIp(request);
+    const retryAfter = await checkRateLimit("sendMessage", ip);
     if (retryAfter !== null) {
       return tooManyAttempts(retryAfter);
     }
@@ -37,17 +42,43 @@ export async function POST(request: Request) {
       );
     }
 
+    const sent = () =>
+      NextResponse.json(
+        { success: true, message: "Message sent successfully" },
+        { status: 200 },
+      );
+
+    const now = new Date();
+    const messageId = new Types.ObjectId();
+    const senderHash = getSenderHash(ip, String(user._id));
+    if (senderHash) {
+      const blocked = await BlockModel.exists({
+        recipientId: user._id,
+        senderHash,
+        expiresAt: { $gt: now },
+      });
+      if (blocked) {
+        // Same reply as a delivered message, so the sender isn't told.
+        return sent();
+      }
+      // Saved before the message, so no delivered message lacks its code.
+      await MessageSenderModel.create({
+        _id: messageId,
+        recipientId: user._id,
+        senderHash,
+        expiresAt: new Date(now.getTime() + SENDER_LIFETIME_MS),
+      });
+    }
+
     const newMessage = {
+      _id: messageId,
       content,
-      createdAt: new Date(),
+      createdAt: now,
     };
     user.messages.push(newMessage as Message);
     await user.save();
 
-    return NextResponse.json(
-      { success: true, message: "Message sent successfully" },
-      { status: 200 },
-    );
+    return sent();
   } catch (err) {
     if (err instanceof Error) {
       console.error(err.message);

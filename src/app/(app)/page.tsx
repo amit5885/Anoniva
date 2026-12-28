@@ -33,8 +33,8 @@ function Home() {
             </p>
             <p className="text-lg md:text-xl ">
               we believe in the freedom to share without judgment. Whether
-              you&apos;re seeking advice, venting, or just need to be heard, our
-              platform guarantees complete anonymity.
+              you&apos;re seeking advice, venting, or just need to be heard, the
+              person you message never sees who you are.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
               <Link href="/signin">

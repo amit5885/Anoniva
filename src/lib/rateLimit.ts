@@ -1,5 +1,5 @@
-import { createHmac } from "node:crypto";
 import { NextResponse } from "next/server";
+import { keyedHash } from "@/lib/keyedHash";
 import RateLimitModel from "@/model/RateLimit";
 
 export const TOO_MANY_ATTEMPTS = "Too many attempts, please try again later";
@@ -33,12 +33,8 @@ export async function checkRateLimit(
   const window = Math.floor(now / windowMs);
   const windowEnd = (window + 1) * windowMs;
 
-  const hash = createHmac("sha256", process.env.NEXTAUTH_SECRET ?? "")
-    .update(identifier)
-    .digest("hex");
-
   const { count } = await RateLimitModel.findOneAndUpdate(
-    { _id: `${action}:${hash}:${window}` },
+    { _id: `${action}:${keyedHash(identifier)}:${window}` },
     { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date(windowEnd) } },
     { upsert: true, returnDocument: "after" },
   );

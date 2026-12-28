@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth/next";
 import dbConnect from "@/lib/dbconnect";
 import UserModel from "@/model/User";
+import MessageSenderModel from "@/model/MessageSender";
 import { NextResponse } from "next/server";
 import { authOptions } from "../../auth/[...nextauth]/options";
 
@@ -39,6 +40,8 @@ export async function DELETE(
         { status: 404 },
       );
     }
+    await MessageSenderModel.deleteOne({ _id: messageid });
+
     return NextResponse.json(
       { success: true, message: "Message deleted successfully" },
       { status: 200 },

@@ -28,6 +28,12 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 Copy `.env.sample` to `.env` and fill it in. Set `NEXTAUTH_URL` to the public URL of the app, because links in emails use it.
 
+## Sender privacy and blocking
+
+Users never see who sent a message. To make blocking possible, the app stores a keyed hash of the sender's IP address and the recipient's account for each message. MongoDB deletes it after 30 days, or when the message is deleted. Blocks also last 30 days.
+
+The key is `NEXTAUTH_SECRET`. Keep it private, because anyone with the key and the database could work out sender IPs. Changing it cancels existing blocks.
+
 ## Tests
 
 ```bash

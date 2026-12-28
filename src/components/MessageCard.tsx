@@ -14,7 +14,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { X } from "lucide-react";
+import { Ban, X } from "lucide-react";
 import { Message } from "@/model/User";
 import { useToast } from "@/hooks/use-toast";
 import axios, { AxiosError } from "axios";
@@ -49,6 +49,25 @@ const MessageCard = ({ message, onMessageDelete }: MessageCardProps) => {
     }
   };
 
+  const handleBlockConfirm = async () => {
+    try {
+      const result = await axios.post<apiResponse>(
+        `/api/block-sender/${message._id}`,
+      );
+      toast({
+        title: result.data.message,
+      });
+    } catch (error) {
+      const axiosError = error as AxiosError<apiResponse>;
+      toast({
+        title: "Error",
+        description:
+          axiosError.response?.data.message ?? "Failed to block sender",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <Card className="card-border">
       <CardHeader>
@@ -57,7 +76,7 @@ const MessageCard = ({ message, onMessageDelete }: MessageCardProps) => {
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive">
+              <Button variant="destructive" aria-label="Delete message">
                 <X className="h-5 w-5" />
               </Button>
             </AlertDialogTrigger>
@@ -87,7 +106,32 @@ const MessageCard = ({ message, onMessageDelete }: MessageCardProps) => {
         </div>
       </CardHeader>
 
-      <CardContent></CardContent>
+      <CardContent>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="outline" size="sm">
+              <Ban />
+              Block sender
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Block this sender?</AlertDialogTitle>
+              <AlertDialogDescription>
+                You won&apos;t get messages from them for 30 days, and they
+                won&apos;t be told. Other people on the same Wi-Fi or network
+                may be blocked too. This can&apos;t be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleBlockConfirm}>
+                Block
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </CardContent>
     </Card>
   );
 };
