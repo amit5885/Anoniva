@@ -42,6 +42,10 @@ Reported messages leave the user's inbox and are saved in the `reports` collecti
 
 Messages with abusive words go to the "Filtered" tab of the dashboard instead of the inbox. The filter is on by default and each user can turn it off. It uses an English word list on the server, so messages are not sent to an outside service. Edit the words in `src/lib/messageFilter.ts`.
 
+## Public replies
+
+A message becomes public only when its owner replies to it. Two kinds of messages can never be published: filtered ones, and ones sent before senders were told about public replies (they have no `canPublish` field).
+
 ## Tests
 
 ```bash

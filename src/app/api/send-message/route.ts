@@ -75,6 +75,7 @@ export async function POST(request: Request) {
       _id: messageId,
       content,
       createdAt: now,
+      canPublish: true,
       ...(user.filterMessages && isAbusive(content) && { isFiltered: true }),
     };
     user.messages.push(newMessage as Message);

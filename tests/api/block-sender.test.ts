@@ -113,7 +113,12 @@ describe("sender privacy", () => {
     expect(stored).not.toContain(BAD_IP);
 
     const { messages } = await (await getMessages())!.json();
-    expect(Object.keys(messages[0]).sort()).toEqual(["_id", "content", "createdAt"]);
+    expect(Object.keys(messages[0]).sort()).toEqual([
+      "_id",
+      "canPublish",
+      "content",
+      "createdAt",
+    ]);
   });
 
   it("deletes the sender code with the message", async () => {

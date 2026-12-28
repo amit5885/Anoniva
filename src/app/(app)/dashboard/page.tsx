@@ -43,6 +43,14 @@ function DashboardPage() {
     );
   };
 
+  const handleReplyChange = (messageId: string, reply?: string) => {
+    setMessages((prevMessages) =>
+      prevMessages.map((msg) =>
+        String(msg._id) === messageId ? ({ ...msg, reply } as Message) : msg,
+      ),
+    );
+  };
+
   const fetchAcceptMessage = useCallback(async () => {
     setIsSwitchLoading(true);
     try {
@@ -270,6 +278,7 @@ function DashboardPage() {
               key={message._id?.toString()}
               message={message}
               onMessageDelete={handleDeleteMessage}
+              onReplyChange={handleReplyChange}
             />
           ))
         ) : (

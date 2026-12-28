@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "react-email";
 import { createUser, jsonRequest } from "../setup/helpers";
 import UserModel from "@/model/User";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 const { sendEmail } = vi.hoisted(() => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/resend", () => ({ resend: { emails: { send: sendEmail } } }));
@@ -114,17 +115,19 @@ describe("POST /api/signup", () => {
     expect(statuses).toEqual([201, 201, 201, 201, 201, 429]);
     expect(sendEmail).toHaveBeenCalledTimes(5);
 
-    let last = 0;
-    for (let i = 0; i < 21; i++) {
-      const res = await signup(
+    // Use up all but one directly: real signups hash a password, which is slow.
+    for (let i = 0; i < 19; i++) {
+      await checkRateLimit("signupPerIp", "192.0.2.1");
+    }
+    const signupAs = (name: string) =>
+      signup(
         jsonRequest(
-          { ...newUser, username: `user${i}`, email: `u${i}@example.com` },
+          { ...newUser, username: name, email: `${name}@example.com` },
           { ip: "192.0.2.1" },
         ),
       );
-      last = res.status;
-    }
-    expect(last).toBe(429);
+    expect((await signupAs("user20")).status).toBe(201);
+    expect((await signupAs("user21")).status).toBe(429);
   });
 
   it.each([

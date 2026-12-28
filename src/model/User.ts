@@ -4,6 +4,9 @@ export interface Message extends Document {
   content: string;
   createdAt: Date;
   isFiltered?: boolean;
+  canPublish?: boolean;
+  reply?: string;
+  repliedAt?: Date;
 }
 
 const MessageSchema: Schema<Message> = new Schema({
@@ -19,6 +22,18 @@ const MessageSchema: Schema<Message> = new Schema({
   // Set only on messages the filter caught.
   isFiltered: {
     type: Boolean,
+  },
+  // Set on messages whose sender was told they may be shown publicly. Older
+  // messages don't have it and must stay private.
+  canPublish: {
+    type: Boolean,
+  },
+  // A message is public only while it has a reply.
+  reply: {
+    type: String,
+  },
+  repliedAt: {
+    type: Date,
   },
 });
 

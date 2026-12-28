@@ -13,6 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -114,6 +115,10 @@ const UserPage = () => {
                 <FormControl>
                   <Textarea placeholder="Type your message here" {...field} />
                 </FormControl>
+                <FormDescription>
+                  @{username} won&apos;t see who you are. Your message may be
+                  shown publicly if @{username} replies.
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}

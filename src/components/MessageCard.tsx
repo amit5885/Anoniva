@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import PublicReplyDialog from "@/components/PublicReplyDialog";
 import ReportMessageDialog from "@/components/ReportMessageDialog";
 import { Ban, X } from "lucide-react";
 import { Message } from "@/model/User";
@@ -24,9 +25,14 @@ import { apiResponse } from "@/types/apiResponse";
 type MessageCardProps = {
   message: Message;
   onMessageDelete: (messageId: string) => void;
+  onReplyChange: (messageId: string, reply?: string) => void;
 };
 
-const MessageCard = ({ message, onMessageDelete }: MessageCardProps) => {
+const MessageCard = ({
+  message,
+  onMessageDelete,
+  onReplyChange,
+}: MessageCardProps) => {
   const { toast } = useToast();
 
   const handleDeleteConfirm = async () => {
@@ -107,7 +113,22 @@ const MessageCard = ({ message, onMessageDelete }: MessageCardProps) => {
         </div>
       </CardHeader>
 
+      {message.reply && (
+        <CardContent className="text-sm wrap-anywhere">
+          <p className="font-medium">Your public reply</p>
+          <p className="mt-1 whitespace-pre-wrap">{message.reply}</p>
+        </CardContent>
+      )}
+
       <CardContent className="flex flex-wrap gap-2">
+        {message.canPublish && !message.isFiltered && (
+          <PublicReplyDialog
+            messageId={String(message._id)}
+            content={message.content}
+            reply={message.reply}
+            onReplyChange={(reply) => onReplyChange(String(message._id), reply)}
+          />
+        )}
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="outline" size="sm">
