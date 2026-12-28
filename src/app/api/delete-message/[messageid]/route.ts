@@ -8,7 +8,6 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ messageid: string }> },
 ) {
-  await dbConnect();
   const { messageid } = await params;
   const session = await getServerSession(authOptions);
 
@@ -20,6 +19,7 @@ export async function DELETE(
   }
 
   try {
+    await dbConnect();
     const dbUser = await UserModel.findOne({ email: session.user.email });
     if (!dbUser) {
       return NextResponse.json(

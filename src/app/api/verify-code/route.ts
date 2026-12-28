@@ -1,17 +1,34 @@
 import dbConnect from "@/lib/dbconnect";
 import UserModel from "@/model/User";
 import { NextResponse } from "next/server";
+import { verifyRequestSchema } from "@/schemas/verifySchema";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 export async function POST(request: Request) {
-  await dbConnect();
   try {
-    const { username, code } = await request.json();
-    console.log("------------  ", username, code);
+    await dbConnect();
+    const parsed = verifyRequestSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, message: parsed.error.issues[0].message },
+        { status: 400 },
+      );
+    }
+    const decodedUsername = decodeURIComponent(parsed.data.username);
+    const decodedVerifyCode = decodeURIComponent(parsed.data.code);
 
-    const decodedUsername = decodeURIComponent(username);
-    const decodedVerifyCode = decodeURIComponent(code);
+    // Limited per account, not per IP, so changing IP doesn't allow more guesses.
+    const retryAfter = await checkRateLimit("verifyCode", decodedUsername);
+    if (retryAfter !== null) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Too many attempts, please try again later",
+        },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } },
+      );
+    }
 
-    console.log(decodedUsername, decodedVerifyCode);
     const user = await UserModel.findOne({ username: decodedUsername });
 
     if (!user) {

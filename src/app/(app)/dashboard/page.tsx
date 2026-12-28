@@ -79,15 +79,6 @@ function DashboardPage() {
       setIsSwitchLoading(false);
       try {
         const response = await axios.get<apiResponse>("/api/get-messages");
-
-        if (response?.data?.messages?.length === 0) {
-          setMessages([]);
-          toast({
-            title: "No messages",
-            description: "No messages found",
-            variant: "destructive",
-          });
-        }
         setMessages(response?.data?.messages ?? []);
         if (refresh) {
           toast({

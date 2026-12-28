@@ -5,8 +5,8 @@ import { NextResponse } from "next/server";
 import { authOptions } from "../auth/[...nextauth]/options";
 
 export async function POST(request: Request) {
-  await dbConnect();
   try {
+    await dbConnect();
     const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
       return NextResponse.json(
@@ -61,8 +61,8 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
-  await dbConnect();
   try {
+    await dbConnect();
     const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
       return NextResponse.json(

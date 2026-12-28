@@ -2,12 +2,20 @@ import dbConnect from "@/lib/dbconnect";
 import UserModel from "@/model/User";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { signupSchema } from "@/schemas/signupSchema";
 import { sendVerificationEmail } from "@/helpers/sendVerificationEmail";
 
 export async function POST(request: Request) {
-  await dbConnect();
   try {
-    const { username, email, password } = await request.json();
+    await dbConnect();
+    const parsed = signupSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, message: parsed.error.issues[0].message },
+        { status: 400 },
+      );
+    }
+    const { username, email, password } = parsed.data;
 
     const existingUserVerifiedByUsername = await UserModel.findOne({
       username,

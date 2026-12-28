@@ -1,4 +1,5 @@
 import { resend } from "@/lib/resend";
+import { getBaseUrl } from "@/lib/site";
 import VerificationEmail from "../../emails/VerificationEmail";
 import { apiResponse } from "@/types/apiResponse";
 
@@ -8,12 +9,20 @@ export async function sendVerificationEmail(
   verifyCode: string,
 ): Promise<apiResponse> {
   try {
-    await resend.emails.send({
+    // Resend returns API errors instead of throwing them.
+    const { error } = await resend.emails.send({
       from: "Acme <noreply@amitrana.dev>",
       to: email,
       subject: "Message | Verification Code",
-      react: VerificationEmail({ username, otp: verifyCode }),
+      react: VerificationEmail({
+        username,
+        otp: verifyCode,
+        verifyUrl: `${getBaseUrl()}/verify/${username}`,
+      }),
     });
+    if (error) {
+      throw new Error(error.message);
+    }
     return {
       success: true,
       message: "Verification email sent successfully",

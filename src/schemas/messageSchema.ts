@@ -6,3 +6,7 @@ export const messageSchema = z.object({
     .min(2, { message: "Content must be atleast of 2 characters" })
     .max(300, { message: "Content must be less than 300 characters" }),
 });
+
+export const sendMessageSchema = messageSchema.extend({
+  username: z.string().min(1, { message: "Username is required" }),
+});

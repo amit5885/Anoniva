@@ -5,8 +5,8 @@ import { NextResponse } from "next/server";
 import { authOptions } from "../auth/[...nextauth]/options";
 
 export async function GET() {
-  await dbConnect();
   try {
+    await dbConnect();
     const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
       return NextResponse.json(
@@ -32,15 +32,9 @@ export async function GET() {
       { $group: { _id: "$_id", messages: { $push: "$messages" } } },
     ]);
 
-    if (!user || user.length === 0) {
-      return NextResponse.json(
-        { success: false, message: "No messages found" },
-        { status: 404 },
-      );
-    }
-
+    // $unwind yields no rows when the user has no messages yet.
     return NextResponse.json(
-      { success: true, messages: user[0].messages },
+      { success: true, messages: user[0]?.messages ?? [] },
       { status: 200 },
     );
   } catch (err) {

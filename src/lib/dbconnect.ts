@@ -1,33 +1,23 @@
 import mongoose from "mongoose";
 
-type ConnectionObject = {
-  isConnected?: number;
+// Kept on globalThis so dev hot reloads reuse the connection.
+const globalForMongoose = globalThis as typeof globalThis & {
+  mongooseConnection?: Promise<typeof mongoose>;
 };
 
-const connection: ConnectionObject = {};
-
 export default async function dbConnect(): Promise<void> {
-  if (connection.isConnected) {
-    console.log("Already connected to DB");
-    return;
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    throw new Error("MONGODB_URI is not set");
   }
 
-  try {
-    const db = await mongoose.connect(
-      (process.env.MONGODB_URI as string) || "",
-    );
-    // console.log("db: ", db);
-    // console.log("db connections: ", db.connections);
-    connection.isConnected = db.connections[0].readyState;
+  globalForMongoose.mongooseConnection ??= mongoose
+    .connect(uri)
+    .catch((err) => {
+      // Let the next request retry instead of caching the failure.
+      globalForMongoose.mongooseConnection = undefined;
+      throw err;
+    });
 
-    console.log("DB Connected Successfully");
-  } catch (err) {
-    if (err instanceof Error) {
-      console.log(err.message);
-    }
-    console.log("Database connection failed");
-    process.exit(1);
-  }
+  await globalForMongoose.mongooseConnection;
 }
-
-dbConnect();

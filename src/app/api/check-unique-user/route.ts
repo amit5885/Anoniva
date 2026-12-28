@@ -9,9 +9,8 @@ const UsernameQuerySchema = z.object({
 });
 
 export async function GET(request: Request) {
-  await dbConnect();
-
   try {
+    await dbConnect();
     const { searchParams } = new URL(request.url);
     const queryParams = {
       username: searchParams.get("username"),
@@ -37,7 +36,7 @@ export async function GET(request: Request) {
 
     const existingVerifiedUser = await UserModel.findOne({
       username,
-      isverified: true,
+      isVerified: true,
     });
     if (existingVerifiedUser) {
       return NextResponse.json(

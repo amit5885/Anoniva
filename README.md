@@ -24,6 +24,18 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Environment
+
+Copy `.env.sample` to `.env` and fill it in. Set `NEXTAUTH_URL` to the public URL of the app, because links in emails use it.
+
+## Tests
+
+```bash
+yarn test
+```
+
+The tests call the API routes against a temporary MongoDB. The first run downloads a MongoDB binary. Email and AI calls are mocked.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

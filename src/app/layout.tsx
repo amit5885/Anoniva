@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import AuthProvider from "@/context/AuthProvider";
 import { Toaster } from "@/components/ui/toaster";
+import { SITE_URL } from "@/lib/site";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -20,7 +21,7 @@ const info = {
   twitter: "@AmitRana_",
   github: "amit5885",
   description: "Send message anonymously",
-  url: "https://my-msg.amitrana.dev",
+  url: SITE_URL,
 };
 
 export const metadata: Metadata = {

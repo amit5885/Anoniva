@@ -1,5 +1,7 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateText } from "ai";
+import dbConnect from "@/lib/dbconnect";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 const google = createGoogleGenerativeAI({
   apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY!,
@@ -17,8 +19,20 @@ const categories = [
   "simple pleasures",
 ];
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
+    await dbConnect();
+    const retryAfter = await checkRateLimit(
+      "suggestMessages",
+      getClientIp(request),
+    );
+    if (retryAfter !== null) {
+      return Response.json(
+        { error: "Too many requests, please try again later" },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } },
+      );
+    }
+
     const selectedCategories = categories
       .sort(() => Math.random() - 0.5)
       .slice(0, 3);
@@ -35,9 +49,10 @@ export async function POST() {
     Example format: "What's a hobby you've recently started?||If you could have dinner with any historical figure, who would it be?||What's a simple thing that makes you happy?"`;
 
     const result = await generateText({
-      model: google("gemini-1.5-flash"),
+      model: google("gemini-3.5-flash-lite"),
       prompt,
-      maxTokens: 125,
+      // Includes the model's thinking tokens, so leave headroom.
+      maxTokens: 1000,
       temperature: 0.8,
     });
 

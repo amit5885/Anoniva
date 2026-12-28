@@ -77,6 +77,7 @@ const UserPage = () => {
 
   const fetchSuggestedMessages = async () => {
     setIsSuggestLoading(true);
+    setError(null);
     try {
       const response = await axios.post("/api/suggest-messages");
       const messages = response.data.text
