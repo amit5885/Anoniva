@@ -46,6 +46,8 @@ Messages with abusive words go to the "Filtered" tab of the dashboard instead of
 
 A message becomes public only when its owner replies to it. Two kinds of messages can never be published: filtered ones, and ones sent before senders were told about public replies (they have no `canPublish` field).
 
+Public pages and APIs must not expose message ids, because a MongoDB id contains the time the message was sent. Profile pages are hidden from search engines.
+
 ## Tests
 
 ```bash
