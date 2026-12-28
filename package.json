@@ -31,6 +31,7 @@
     "mongoose": "^9.13.7",
     "next": "16.5.3",
     "next-auth": "^4.24.15",
+    "obscenity": "^0.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-email": "^6.11.23",

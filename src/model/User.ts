@@ -3,6 +3,7 @@ import mongoose, { Schema, Document } from "mongoose";
 export interface Message extends Document {
   content: string;
   createdAt: Date;
+  isFiltered?: boolean;
 }
 
 const MessageSchema: Schema<Message> = new Schema({
@@ -15,6 +16,10 @@ const MessageSchema: Schema<Message> = new Schema({
     required: true,
     default: Date.now,
   },
+  // Set only on messages the filter caught.
+  isFiltered: {
+    type: Boolean,
+  },
 });
 
 export interface User extends Document {
@@ -25,6 +30,7 @@ export interface User extends Document {
   verifyCodeExpiry: Date;
   isVerified: boolean;
   isAcceptingMessages: boolean;
+  filterMessages: boolean;
   messages: Message[];
 }
 
@@ -63,6 +69,10 @@ const userSchema: Schema<User> = new Schema({
   isAcceptingMessages: {
     type: Boolean,
     default: false,
+  },
+  filterMessages: {
+    type: Boolean,
+    default: true,
   },
   messages: [MessageSchema],
 });

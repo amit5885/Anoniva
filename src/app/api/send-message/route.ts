@@ -4,6 +4,7 @@ import { Message } from "@/model/User";
 import { Types } from "mongoose";
 import BlockModel from "@/model/Block";
 import MessageSenderModel from "@/model/MessageSender";
+import { isAbusive } from "@/lib/messageFilter";
 import { getSenderHash, SENDER_LIFETIME_MS } from "@/lib/sender";
 import { NextResponse } from "next/server";
 import { sendMessageSchema } from "@/schemas/messageSchema";
@@ -74,6 +75,7 @@ export async function POST(request: Request) {
       _id: messageId,
       content,
       createdAt: now,
+      ...(user.filterMessages && isAbusive(content) && { isFiltered: true }),
     };
     user.messages.push(newMessage as Message);
     await user.save();

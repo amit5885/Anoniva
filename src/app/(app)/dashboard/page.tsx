@@ -18,6 +18,9 @@ function DashboardPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSwitchLoading, setIsSwitchLoading] = useState(false);
+  // null until the saved setting has loaded
+  const [filterMessages, setFilterMessages] = useState<boolean | null>(null);
+  const [showFiltered, setShowFiltered] = useState(false);
 
   const { toast } = useToast();
 
@@ -59,6 +62,21 @@ function DashboardPage() {
     }
   }, [setValue, toast]);
 
+  const fetchFilterSetting = useCallback(async () => {
+    try {
+      const response = await axios.get<apiResponse>("/api/filter-messages");
+      setFilterMessages(response.data.filterMessages ?? null);
+    } catch (error) {
+      const axiosError = error as AxiosError<apiResponse>;
+      toast({
+        title: "Error",
+        description:
+          axiosError.response?.data.message || "Failed to get filter setting",
+        variant: "destructive",
+      });
+    }
+  }, [toast]);
+
   const fetchMessages = useCallback(
     async (refresh: boolean = false) => {
       setIsLoading(true);
@@ -95,7 +113,14 @@ function DashboardPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchMessages();
     fetchAcceptMessage();
-  }, [session, setValue, fetchMessages, fetchAcceptMessage]);
+    fetchFilterSetting();
+  }, [
+    session,
+    setValue,
+    fetchMessages,
+    fetchAcceptMessage,
+    fetchFilterSetting,
+  ]);
 
   //handle switch change
   const handleSwitchChange = async () => {
@@ -122,6 +147,25 @@ function DashboardPage() {
     }
   };
 
+  const handleFilterChange = async (enabled: boolean) => {
+    try {
+      const response = await axios.post<apiResponse>("/api/filter-messages", {
+        filterMessages: enabled,
+      });
+      setFilterMessages(enabled);
+      toast({ title: response.data.message });
+    } catch (error) {
+      const axiosError = error as AxiosError<apiResponse>;
+      toast({
+        title: "Error",
+        description:
+          axiosError.response?.data.message ||
+          "Failed to update filter setting",
+        variant: "destructive",
+      });
+    }
+  };
+
   if (!session || !session.user) {
     return (
       <div className="container mx-auto w-full text-center flex  justify-center items-center h-screen text-2xl tracking-wide font-semibold">
@@ -140,6 +184,10 @@ function DashboardPage() {
       description: "Profile URL copied to clipboard",
     });
   };
+
+  const filteredMessages = messages.filter((message) => message.isFiltered);
+  const inboxMessages = messages.filter((message) => !message.isFiltered);
+  const visibleMessages = showFiltered ? filteredMessages : inboxMessages;
 
   return (
     <div className="my-8 mx-4 md:mx-8 lg:mx-auto p-6 bg-white rounded w-full max-w-6xl">
@@ -161,6 +209,7 @@ function DashboardPage() {
       <div className="mb-4">
         <Switch
           {...register("acceptMessages")}
+          aria-label="Accept messages"
           checked={acceptMessages}
           onCheckedChange={handleSwitchChange}
           disabled={isSwitchLoading}
@@ -169,25 +218,54 @@ function DashboardPage() {
           Accept Messages: {acceptMessages ? "On" : "Off"}
         </span>
       </div>
+
+      <div className="mb-4">
+        <Switch
+          aria-label="Filter abusive messages"
+          checked={filterMessages ?? false}
+          onCheckedChange={handleFilterChange}
+          disabled={filterMessages === null}
+        />
+        <span className="ml-2">
+          Filter Abusive Messages:{" "}
+          {filterMessages === null ? "…" : filterMessages ? "On" : "Off"}
+        </span>
+      </div>
       <Separator />
 
-      <Button
-        className="mt-4"
-        variant="outline"
-        onClick={(e) => {
-          e.preventDefault();
-          fetchMessages(true);
-        }}
-      >
-        {isLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <RefreshCcw className="h-4 w-4" />
-        )}
-      </Button>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button
+          variant={showFiltered ? "outline" : "default"}
+          aria-pressed={!showFiltered}
+          onClick={() => setShowFiltered(false)}
+        >
+          Inbox ({inboxMessages.length})
+        </Button>
+        <Button
+          variant={showFiltered ? "default" : "outline"}
+          aria-pressed={showFiltered}
+          onClick={() => setShowFiltered(true)}
+        >
+          Filtered ({filteredMessages.length})
+        </Button>
+        <Button
+          aria-label="Refresh messages"
+          variant="outline"
+          onClick={(e) => {
+            e.preventDefault();
+            fetchMessages(true);
+          }}
+        >
+          {isLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <RefreshCcw className="h-4 w-4" />
+          )}
+        </Button>
+      </div>
       <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
-        {messages.length > 0 ? (
-          messages.map((message) => (
+        {visibleMessages.length > 0 ? (
+          visibleMessages.map((message) => (
             <MessageCard
               key={message._id?.toString()}
               message={message}

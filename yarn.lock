@@ -5808,6 +5808,7 @@ __metadata:
     mongoose: "npm:^9.13.7"
     next: "npm:16.5.3"
     next-auth: "npm:^4.24.15"
+    obscenity: "npm:^0.4.6"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     react-email: "npm:^6.11.23"
@@ -6114,6 +6115,13 @@ __metadata:
     define-properties: "npm:^1.2.1"
     es-object-atoms: "npm:^1.0.0"
   checksum: 10c0/3c47814fdc64842ae3d5a74bc9d06bdd8d21563c04d9939bf6716a9c00596a4ebc342552f8934013d1ec991c74e3671b26710a0c51815f0b603795605ab6b2c9
+  languageName: node
+  linkType: hard
+
+"obscenity@npm:^0.4.6":
+  version: 0.4.6
+  resolution: "obscenity@npm:0.4.6"
+  checksum: 10c0/f5f87023a6e8493ba2e4c8b55736087eda0421b2eef0032965aadc211a289654cd370443d5c70c97cf98c5c4de24e8f11fa8ca49e67954d259ec045bc6a3d211
   languageName: node
   linkType: hard
 
