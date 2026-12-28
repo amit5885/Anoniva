@@ -34,6 +34,10 @@ Users never see who sent a message. To make blocking possible, the app stores a 
 
 The key is `NEXTAUTH_SECRET`. Keep it private, because anyone with the key and the database could work out sender IPs. Changing it cancels existing blocks.
 
+## Reported messages
+
+Reported messages leave the user's inbox and are saved in the `reports` collection, without anything that identifies the sender. Set `REPORT_EMAIL` to get an email for each one. Reports are not deleted automatically.
+
 ## Tests
 
 ```bash

@@ -9,6 +9,7 @@ const MINUTE = 60_000;
 const LIMITS = {
   sendMessage: { max: 20, windowMs: 10 * MINUTE },
   suggestMessages: { max: 10, windowMs: 10 * MINUTE },
+  reportMessage: { max: 20, windowMs: 60 * MINUTE },
   verifyCode: { max: 10, windowMs: 15 * MINUTE },
   signupPerIp: { max: 20, windowMs: 60 * MINUTE },
   signupPerEmail: { max: 5, windowMs: 60 * MINUTE },

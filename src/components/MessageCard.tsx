@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import ReportMessageDialog from "@/components/ReportMessageDialog";
 import { Ban, X } from "lucide-react";
 import { Message } from "@/model/User";
 import { useToast } from "@/hooks/use-toast";
@@ -106,7 +107,7 @@ const MessageCard = ({ message, onMessageDelete }: MessageCardProps) => {
         </div>
       </CardHeader>
 
-      <CardContent>
+      <CardContent className="flex flex-wrap gap-2">
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="outline" size="sm">
@@ -131,6 +132,10 @@ const MessageCard = ({ message, onMessageDelete }: MessageCardProps) => {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+        <ReportMessageDialog
+          messageId={String(message._id)}
+          onReported={() => onMessageDelete(String(message._id))}
+        />
       </CardContent>
     </Card>
   );
