@@ -2,7 +2,7 @@
 
 Get anonymous messages through one link, and answer the ones you like in public.
 
-**[Visit Here](https://my-msg.amitrana.dev/)**
+**[Visit Here](https://anoniva.amitrana.com.np/)**
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
