@@ -3,6 +3,7 @@ import React from "react";
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 import { User } from "next-auth";
+import Logo from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 
 const Navbar = () => {
@@ -11,26 +12,22 @@ const Navbar = () => {
   const user: User = session?.user;
 
   return (
-    <nav className="p-4 md:p-6 shadow-lg">
-      <div className="container mx-auto flex flex-col md:flex-row justify-between items-cnter">
-        <Link className="text-xl font-bold mb-4 md:mb-0" href="/">
-          My-msg
-        </Link>
+    <nav className="px-4 py-3 md:px-6 md:py-4">
+      <div className="container mx-auto flex items-center justify-between gap-4">
+        <Logo />
         {session ? (
-          <>
-            <span className="mr-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <span className="hidden truncate sm:inline">
               Welcome, {user?.username || user?.email}
             </span>
-            <Button className="w-full md:w-auto" onClick={() => signOut()}>
+            <Button variant="outline" onClick={() => signOut()}>
               Logout
             </Button>
-          </>
+          </div>
         ) : (
-          <>
-            <Link href="/signin">
-              <Button>Login</Button>
-            </Link>
-          </>
+          <Button asChild variant="outline">
+            <Link href="/signin">Login</Link>
+          </Button>
         )}
       </div>
     </nav>

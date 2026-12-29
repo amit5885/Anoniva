@@ -1,26 +1,18 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
+import { Figtree, Gabarito } from "next/font/google";
 import "./globals.css";
 import AuthProvider from "@/context/AuthProvider";
 import { Toaster } from "@/components/ui/toaster";
-import { SITE_URL } from "@/lib/site";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-const geistSans = localFont({
-  src: "./fonts/GeistVF.woff",
-  variable: "--font-geist-sans",
-  weight: "100 900",
-});
-const geistMono = localFont({
-  src: "./fonts/GeistMonoVF.woff",
-  variable: "--font-geist-mono",
-  weight: "100 900",
-});
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
+const gabarito = Gabarito({ subsets: ["latin"], variable: "--font-gabarito" });
 
 const info = {
-  name: "my-msg",
+  name: SITE_NAME,
   twitter: "@AmitRana_",
   github: "amit5885",
-  description: "Send message anonymously",
+  description: "Get anonymous messages and answer the ones you like",
   url: SITE_URL,
 };
 
@@ -43,8 +35,6 @@ export const metadata: Metadata = {
   },
 };
 
-
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -54,7 +44,7 @@ export default function RootLayout({
     <html lang="en">
       <AuthProvider>
         <body
-          className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+          className={`${figtree.variable} ${gabarito.variable} antialiased`}
         >
           {children}
           <Toaster />

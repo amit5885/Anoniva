@@ -8,6 +8,7 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
+import { SITE_NAME } from "@/lib/site";
 import messages from "@/messages.json";
 import { MessageSquare } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -80,7 +81,7 @@ function Home() {
 
       <footer className="container mx-auto p-4 md:p-6">
         <p className="text-center text-sm">
-          &copy; 2025 My-msg. All rights reserved.
+          &copy; 2026 {SITE_NAME}. All rights reserved.
         </p>
       </footer>
     </>

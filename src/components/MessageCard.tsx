@@ -135,7 +135,7 @@ const MessageCard = ({ message, onDelete, onChange }: MessageCardProps) => {
             {dayjs(message.createdAt).format("MMMM D, YYYY, h:mm A")}
           </span>
           {message.isUnread && (
-            <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs text-white">
+            <span className="rounded-full bg-destructive px-2 py-0.5 text-xs text-destructive-foreground">
               New
             </span>
           )}

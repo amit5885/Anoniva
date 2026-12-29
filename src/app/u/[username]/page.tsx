@@ -34,7 +34,7 @@ export default async function UserPage({ params }: Props) {
   const firstPage = await getPublicReplies(profile._id);
 
   return (
-    <div className="container mx-auto my-8 p-6 bg-white rounded max-w-4xl">
+    <div className="container mx-auto my-8 p-6 bg-card text-card-foreground rounded-xl max-w-4xl">
       <h1 className="text-4xl font-bold text-center mb-6 tracking-tight text-primary">
         Public Profile Link
       </h1>

@@ -2739,6 +2739,55 @@ __metadata:
   languageName: node
   linkType: hard
 
+"anoniva@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "anoniva@workspace:."
+  dependencies:
+    "@ai-sdk/google": "npm:^4.0.149"
+    "@hookform/resolvers": "npm:^7.0.37"
+    "@opentelemetry/api": "npm:^1.10.0"
+    "@radix-ui/react-alert-dialog": "npm:^1.2.8"
+    "@radix-ui/react-label": "npm:^2.1.23"
+    "@radix-ui/react-separator": "npm:^1.2.6"
+    "@radix-ui/react-slot": "npm:^1.5.6"
+    "@radix-ui/react-switch": "npm:^1.4.8"
+    "@radix-ui/react-toast": "npm:^1.3.8"
+    "@tailwindcss/postcss": "npm:^4.3.5"
+    "@types/node": "npm:^24"
+    "@types/react": "npm:^19.3.4"
+    "@types/react-dom": "npm:^19"
+    ai: "npm:^7.1.21"
+    axios: "npm:^1.23.0"
+    bcryptjs: "npm:^3.0.3"
+    class-variance-authority: "npm:^0.7.1"
+    clsx: "npm:^2.1.1"
+    dayjs: "npm:^1.11.23"
+    embla-carousel-autoplay: "npm:^8.6.0"
+    embla-carousel-react: "npm:^8.6.0"
+    eslint: "npm:^9"
+    eslint-config-next: "npm:16.5.3"
+    lucide-react: "npm:^1.96.0"
+    mongodb-memory-server-core: "npm:^12.1.0"
+    mongoose: "npm:^9.13.7"
+    next: "npm:16.5.3"
+    next-auth: "npm:^4.24.15"
+    obscenity: "npm:^0.4.6"
+    react: "npm:^19.3.1"
+    react-dom: "npm:^19.3.1"
+    react-email: "npm:^6.11.23"
+    react-hook-form: "npm:^7.94.0"
+    resend: "npm:^6.51.2"
+    tailwind-merge: "npm:^3.7.3"
+    tailwindcss: "npm:^4.3.5"
+    tw-animate-css: "npm:^1.5.0"
+    typescript: "npm:~6.0.3"
+    usehooks-ts: "npm:^3.1.1"
+    vite: "npm:^8.4.6"
+    vitest: "npm:^5.1.2"
+    zod: "npm:^4.6.7"
+  languageName: unknown
+  linkType: soft
+
 "ansi-styles@npm:^4.1.0":
   version: 4.3.0
   resolution: "ansi-styles@npm:4.3.0"
@@ -5775,55 +5824,6 @@ __metadata:
   checksum: 10c0/d924b57e7312b3b63ad21fc5b3dc0af5e78d61a1fc7cfb5457edaf26326bf62be5307cc87ffb6862ef1c2b33b0233cdb5d4f01c4c958cc0d660948b65a287a48
   languageName: node
   linkType: hard
-
-"mystrymsg@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "mystrymsg@workspace:."
-  dependencies:
-    "@ai-sdk/google": "npm:^4.0.149"
-    "@hookform/resolvers": "npm:^7.0.37"
-    "@opentelemetry/api": "npm:^1.10.0"
-    "@radix-ui/react-alert-dialog": "npm:^1.2.8"
-    "@radix-ui/react-label": "npm:^2.1.23"
-    "@radix-ui/react-separator": "npm:^1.2.6"
-    "@radix-ui/react-slot": "npm:^1.5.6"
-    "@radix-ui/react-switch": "npm:^1.4.8"
-    "@radix-ui/react-toast": "npm:^1.3.8"
-    "@tailwindcss/postcss": "npm:^4.3.5"
-    "@types/node": "npm:^24"
-    "@types/react": "npm:^19.3.4"
-    "@types/react-dom": "npm:^19"
-    ai: "npm:^7.1.21"
-    axios: "npm:^1.23.0"
-    bcryptjs: "npm:^3.0.3"
-    class-variance-authority: "npm:^0.7.1"
-    clsx: "npm:^2.1.1"
-    dayjs: "npm:^1.11.23"
-    embla-carousel-autoplay: "npm:^8.6.0"
-    embla-carousel-react: "npm:^8.6.0"
-    eslint: "npm:^9"
-    eslint-config-next: "npm:16.5.3"
-    lucide-react: "npm:^1.96.0"
-    mongodb-memory-server-core: "npm:^12.1.0"
-    mongoose: "npm:^9.13.7"
-    next: "npm:16.5.3"
-    next-auth: "npm:^4.24.15"
-    obscenity: "npm:^0.4.6"
-    react: "npm:^19.3.1"
-    react-dom: "npm:^19.3.1"
-    react-email: "npm:^6.11.23"
-    react-hook-form: "npm:^7.94.0"
-    resend: "npm:^6.51.2"
-    tailwind-merge: "npm:^3.7.3"
-    tailwindcss: "npm:^4.3.5"
-    tw-animate-css: "npm:^1.5.0"
-    typescript: "npm:~6.0.3"
-    usehooks-ts: "npm:^3.1.1"
-    vite: "npm:^8.4.6"
-    vitest: "npm:^5.1.2"
-    zod: "npm:^4.6.7"
-  languageName: unknown
-  linkType: soft
 
 "nanoid@npm:^3.3.16, nanoid@npm:^3.3.20":
   version: 3.3.20

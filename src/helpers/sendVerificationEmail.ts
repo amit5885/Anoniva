@@ -1,5 +1,5 @@
 import { resend } from "@/lib/resend";
-import { EMAIL_FROM, getBaseUrl } from "@/lib/site";
+import { EMAIL_FROM, getBaseUrl, SITE_NAME } from "@/lib/site";
 import VerificationEmail from "../../emails/VerificationEmail";
 import { apiResponse } from "@/types/apiResponse";
 
@@ -13,7 +13,7 @@ export async function sendVerificationEmail(
     const { error } = await resend.emails.send({
       from: EMAIL_FROM,
       to: email,
-      subject: "Message | Verification Code",
+      subject: `Your ${SITE_NAME} verification code`,
       react: VerificationEmail({
         username,
         otp: verifyCode,

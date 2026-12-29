@@ -158,7 +158,7 @@ const MessageList = () => {
           >
             {tab.label} ({counts[tab.view]})
             {tab.view === "inbox" && counts.unread > 0 && (
-              <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs text-white">
+              <span className="rounded-full bg-destructive px-2 py-0.5 text-xs text-destructive-foreground">
                 {counts.unread} new
               </span>
             )}

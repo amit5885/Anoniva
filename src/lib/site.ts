@@ -1,5 +1,6 @@
+export const SITE_NAME = "ANONIVA";
 export const SITE_URL = "https://my-msg.amitrana.dev";
-export const EMAIL_FROM = "Acme <noreply@amitrana.dev>";
+export const EMAIL_FROM = `${SITE_NAME} <noreply@amitrana.dev>`;
 
 /**
  * Base URL for links we send out. Never build this from the request's Host

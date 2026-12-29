@@ -1,4 +1,5 @@
 "use client";
+import { SITE_NAME } from "@/lib/site";
 import { useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -97,11 +98,11 @@ const SignupPage = () => {
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen bg-gray-100">
-      <div className="w-full max-w-md space-y-8 bg-white rounded-lg shadow-lg p-8">
+    <div className="flex justify-center items-center min-h-screen p-4">
+      <div className="w-full max-w-md space-y-8 bg-card text-card-foreground rounded-xl p-8">
         <div className="text-center">
           <h1 className="text-4xl font-extrabold tracking-tight lg-text-5xl mb-6">
-            Join Mystry Message
+            Join {SITE_NAME}
           </h1>
           <p>Sign up to get started </p>
         </div>
@@ -127,7 +128,7 @@ const SignupPage = () => {
                   {isCheckingUsername && <Loader2 className="animate-spin" />}
                   {usernameMessage && (
                     <p
-                      className={`text-sm ${usernameMessage === "Username is available" ? "text-green-500" : "text-red-500"}`}
+                      className={`text-sm ${usernameMessage === "Username is available" ? "text-success" : "text-destructive"}`}
                     >
                       {usernameMessage}
                     </p>
@@ -181,7 +182,7 @@ const SignupPage = () => {
             Already have an account?{" "}
             <Link
               href="/signin"
-              className="text-blue-600 hover:text-blue-800 px-2"
+              className="px-2 font-semibold underline underline-offset-4"
             >
               Sign in
             </Link>

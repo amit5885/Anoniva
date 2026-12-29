@@ -1,4 +1,5 @@
 import { Head, Heading, Html, Preview, Section, Text } from "react-email";
+import { SITE_NAME } from "@/lib/site";
 
 interface ReportEmailProps {
   reportId: string;
@@ -22,7 +23,7 @@ export default function ReportEmail({
       </Head>
       <Preview>{`Reason: ${reason}`}</Preview>
       <Section>
-        <Heading as="h2">A message was reported</Heading>
+        <Heading as="h2">A message was reported on {SITE_NAME}</Heading>
         <Text>Reason: {reason}</Text>
         <Text>Reported by: @{recipientUsername}</Text>
         <Text>Message sent: {sentAt.toUTCString()}</Text>

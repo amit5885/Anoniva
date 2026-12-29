@@ -156,7 +156,7 @@ const SendMessageForm = ({ username }: { username: string }) => {
           </CardHeader>
           <CardContent className="flex flex-col space-y-4">
             {error ? (
-              <p className="text-red-500">{error}</p>
+              <p className="text-destructive">{error}</p>
             ) : isSuggestLoading ? (
               <>
                 <Skeleton className="h-10 w-full" />

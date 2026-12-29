@@ -1,6 +1,8 @@
+# ANONIVA
+
+Get anonymous messages through one link, and answer the ones you like in public.
+
 **[Visit Here](https://my-msg.amitrana.dev/)**
-
-
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
@@ -22,7 +24,9 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Look and name
+
+The name is `SITE_NAME` in `src/lib/site.ts`. Colours for light and dark mode are the variables in `src/app/globals.css`; dark mode follows the visitor's device setting. The fonts, Figtree and Gabarito, are downloaded from Google Fonts during the build and served by the app, so building needs internet access.
 
 ## Environment
 

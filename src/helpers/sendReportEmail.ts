@@ -1,5 +1,5 @@
 import { resend } from "@/lib/resend";
-import { EMAIL_FROM } from "@/lib/site";
+import { EMAIL_FROM, SITE_NAME } from "@/lib/site";
 import type { Report } from "@/model/Report";
 import { REPORT_REASONS } from "@/schemas/reportSchema";
 import ReportEmail from "../../emails/ReportEmail";
@@ -16,7 +16,7 @@ export async function sendReportEmail(report: Report): Promise<void> {
     const { error } = await resend.emails.send({
       from: EMAIL_FROM,
       to,
-      subject: `Message reported: ${reason}`,
+      subject: `${SITE_NAME} message reported: ${reason}`,
       react: ReportEmail({
         reportId: String(report._id),
         reason,

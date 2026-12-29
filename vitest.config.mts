@@ -7,7 +7,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.{ts,tsx}"],
     globalSetup: ["tests/setup/mongo.ts"],
     setupFiles: ["tests/setup/env.ts"],
     // The first run downloads a MongoDB binary.
