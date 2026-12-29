@@ -89,6 +89,8 @@ yarn test
 
 The tests call the API routes against a temporary MongoDB. The first run downloads a MongoDB binary. Email and AI calls are mocked.
 
+GitHub Actions runs lint, type checks and these tests on pushes to `main` and on pull requests (`.github/workflows/ci.yml`). If you upgrade Yarn, update its version there too.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
