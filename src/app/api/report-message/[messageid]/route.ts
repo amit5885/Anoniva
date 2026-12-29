@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { sendReportEmail } from "@/helpers/sendReportEmail";
 import dbConnect from "@/lib/dbconnect";
 import { checkRateLimit, tooManyAttempts } from "@/lib/rateLimit";
+import MessageModel from "@/model/Message";
 import MessageSenderModel from "@/model/MessageSender";
 import ReportModel, { type Report } from "@/model/Report";
 import UserModel from "@/model/User";
@@ -36,10 +37,13 @@ export async function POST(
 
     await dbConnect();
     const user = await UserModel.findOne(
-      { email: session.user.email, "messages._id": messageid },
-      { username: 1, "messages.$": 1 },
+      { email: session.user.email },
+      { username: 1 },
     );
-    if (!user) {
+    const message =
+      user &&
+      (await MessageModel.findOne({ _id: messageid, recipientId: user._id }));
+    if (!message) {
       return failure("Message not found", 404);
     }
 
@@ -48,7 +52,6 @@ export async function POST(
       return tooManyAttempts(retryAfter);
     }
 
-    const [message] = user.messages;
     const report: Report = {
       _id: new Types.ObjectId(messageid),
       recipientId: user._id as Types.ObjectId,
@@ -68,10 +71,7 @@ export async function POST(
     }
 
     // Removed last, so a failure above never loses the message.
-    await UserModel.updateOne(
-      { _id: user._id },
-      { $pull: { messages: { _id: messageid } } },
-    );
+    await MessageModel.deleteOne({ _id: messageid, recipientId: user._id });
     await MessageSenderModel.deleteOne({ _id: messageid });
 
     return NextResponse.json(

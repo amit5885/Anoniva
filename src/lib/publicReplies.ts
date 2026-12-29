@@ -1,4 +1,5 @@
 import type { Types } from "mongoose";
+import MessageModel from "@/model/Message";
 import UserModel from "@/model/User";
 
 const PAGE_SIZE = 10;
@@ -23,27 +24,20 @@ export async function getPublicReplies(
   userId: Types.ObjectId,
   before?: Date,
 ): Promise<PublicReplyPage> {
-  const rows = await UserModel.aggregate<{
-    content: string;
-    reply: string;
-    repliedAt: Date;
-  }>([
-    { $match: { _id: userId } },
-    { $unwind: "$messages" },
-    { $replaceRoot: { newRoot: "$messages" } },
+  const rows = await MessageModel.find(
     {
-      $match: {
-        reply: { $type: "string" },
-        canPublish: true,
-        isFiltered: { $ne: true },
-        repliedAt: before ? { $lt: before } : { $type: "date" },
-      },
+      recipientId: userId,
+      reply: { $type: "string" },
+      canPublish: true,
+      isFiltered: { $ne: true },
+      repliedAt: before ? { $lt: before } : { $exists: true },
     },
-    { $sort: { repliedAt: -1 } },
+    { _id: 0, content: 1, reply: 1, repliedAt: 1 },
+  )
+    .sort({ repliedAt: -1 })
     // One extra row tells us whether there is another page.
-    { $limit: PAGE_SIZE + 1 },
-    { $project: { _id: 0, content: 1, reply: 1, repliedAt: 1 } },
-  ]);
+    .limit(PAGE_SIZE + 1)
+    .lean<{ content: string; reply: string; repliedAt: Date }[]>();
 
   return {
     replies: rows.slice(0, PAGE_SIZE).map((row) => ({

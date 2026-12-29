@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth/next";
 import { isValidObjectId } from "mongoose";
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/dbconnect";
+import MessageModel from "@/model/Message";
 import UserModel from "@/model/User";
 import { replySchema } from "@/schemas/replySchema";
 import { authOptions } from "../../auth/[...nextauth]/options";
@@ -31,33 +32,27 @@ export async function PUT(request: Request, { params }: Context) {
     }
 
     await dbConnect();
-    const { email } = session.user;
-    const owner = await UserModel.findOne(
-      { email, "messages._id": messageid },
-      { "messages.$": 1 },
-    );
-    if (!owner) {
+    const owner = await UserModel.exists({ email: session.user.email });
+    const message =
+      owner &&
+      (await MessageModel.findOne({ _id: messageid, recipientId: owner._id }));
+    if (!message) {
       return failure("Message not found", 404);
     }
 
-    const [message] = owner.messages;
-    // The rules are repeated in the filter so they hold at the time of writing.
-    const { matchedCount } = await UserModel.updateOne(
+    // The rules are in the filter so they hold at the time of writing.
+    const { matchedCount } = await MessageModel.updateOne(
       {
-        email,
-        messages: {
-          $elemMatch: {
-            _id: messageid,
-            canPublish: true,
-            isFiltered: { $ne: true },
-          },
-        },
+        _id: messageid,
+        recipientId: owner._id,
+        canPublish: true,
+        isFiltered: { $ne: true },
       },
       {
         $set: {
-          "messages.$.reply": parsed.data.reply,
+          reply: parsed.data.reply,
           // An edit keeps the date of the first reply.
-          "messages.$.repliedAt": message.repliedAt ?? new Date(),
+          repliedAt: message.repliedAt ?? new Date(),
         },
       },
     );
@@ -91,9 +86,13 @@ export async function DELETE(_request: Request, { params }: Context) {
     }
 
     await dbConnect();
-    const { matchedCount } = await UserModel.updateOne(
-      { email: session.user.email, "messages._id": messageid },
-      { $unset: { "messages.$.reply": "", "messages.$.repliedAt": "" } },
+    const owner = await UserModel.exists({ email: session.user.email });
+    if (!owner) {
+      return failure("User not found", 404);
+    }
+    const { matchedCount } = await MessageModel.updateOne(
+      { _id: messageid, recipientId: owner._id },
+      { $unset: { reply: "", repliedAt: "" } },
     );
     if (matchedCount === 0) {
       return failure("Message not found", 404);

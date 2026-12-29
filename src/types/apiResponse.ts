@@ -1,4 +1,4 @@
-import { Message } from "@/model/User";
+import type { Message } from "@/model/Message";
 
 export interface apiResponse {
   success: boolean;

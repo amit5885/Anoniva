@@ -17,7 +17,7 @@ import {
 import PublicReplyDialog from "@/components/PublicReplyDialog";
 import ReportMessageDialog from "@/components/ReportMessageDialog";
 import { Ban, X } from "lucide-react";
-import { Message } from "@/model/User";
+import type { Message } from "@/model/Message";
 import { useToast } from "@/hooks/use-toast";
 import axios, { AxiosError } from "axios";
 import { apiResponse } from "@/types/apiResponse";

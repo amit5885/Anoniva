@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createUser } from "../setup/helpers";
-import UserModel from "@/model/User";
+import { addMessages, createUser } from "../setup/helpers";
 import { GET } from "@/app/api/public-replies/route";
 
 const get = (query: string) =>
@@ -16,16 +15,13 @@ const published = (n: number) => ({
   repliedAt: new Date(Date.UTC(2026, 0, n)),
 });
 
-const setMessages = (messages: object[]) =>
-  UserModel.updateOne({ username: "alice" }, { $set: { messages } });
-
 beforeEach(async () => {
   await createUser();
 });
 
 describe("GET /api/public-replies", () => {
   it("shows only published messages", async () => {
-    await setMessages([
+    await addMessages("alice", [
       published(1),
       { content: "private", canPublish: true },
       // These can't be created through the API; the page must hide them anyway.
@@ -42,7 +38,7 @@ describe("GET /api/public-replies", () => {
   });
 
   it("pages through replies, newest first, without gaps or repeats", async () => {
-    await setMessages(Array.from({ length: 21 }, (_, i) => published(i + 1)));
+    await addMessages("alice", Array.from({ length: 21 }, (_, i) => published(i + 1)));
     const seen: string[] = [];
     let before = "";
     for (const size of [10, 10, 1]) {
@@ -56,7 +52,7 @@ describe("GET /api/public-replies", () => {
   });
 
   it("does not offer another page after exactly 10 replies", async () => {
-    await setMessages(Array.from({ length: 10 }, (_, i) => published(i + 1)));
+    await addMessages("alice", Array.from({ length: 10 }, (_, i) => published(i + 1)));
     expect((await (await get("username=alice")).json()).hasMore).toBe(false);
   });
 

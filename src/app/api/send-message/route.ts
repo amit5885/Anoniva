@@ -1,8 +1,8 @@
 import dbConnect from "@/lib/dbconnect";
 import UserModel from "@/model/User";
-import { Message } from "@/model/User";
 import { Types } from "mongoose";
 import BlockModel from "@/model/Block";
+import MessageModel from "@/model/Message";
 import MessageSenderModel from "@/model/MessageSender";
 import { isAbusive } from "@/lib/messageFilter";
 import { getSenderHash, SENDER_LIFETIME_MS } from "@/lib/sender";
@@ -28,7 +28,10 @@ export async function POST(request: Request) {
       return tooManyAttempts(retryAfter);
     }
 
-    const user = await UserModel.findOne({ username });
+    const user = await UserModel.findOne(
+      { username },
+      { isAcceptingMessages: 1, filterMessages: 1 },
+    );
     if (!user) {
       return NextResponse.json(
         { success: false, message: "User not found" },
@@ -71,15 +74,14 @@ export async function POST(request: Request) {
       });
     }
 
-    const newMessage = {
+    await MessageModel.create({
       _id: messageId,
+      recipientId: user._id,
       content,
       createdAt: now,
       canPublish: true,
       ...(user.filterMessages && isAbusive(content) && { isFiltered: true }),
-    };
-    user.messages.push(newMessage as Message);
-    await user.save();
+    });
 
     return sent();
   } catch (err) {

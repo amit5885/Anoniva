@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "react-email";
-import { createUser, jsonRequest } from "../setup/helpers";
+import { addMessages, createUser, jsonRequest } from "../setup/helpers";
+import MessageModel from "@/model/Message";
 import UserModel from "@/model/User";
 import { checkRateLimit } from "@/lib/rateLimit";
 
@@ -73,6 +74,7 @@ describe("POST /api/signup", () => {
 
   it("reserves a username only until the pending code expires", async () => {
     const pending = await createUser({ isVerified: false });
+    await addMessages("alice", [{ content: "for the first alice" }]);
     const claim = () => signup(jsonRequest({ ...newUser, username: "alice" }));
 
     expect((await claim()).status).toBe(400);
@@ -85,6 +87,7 @@ describe("POST /api/signup", () => {
     expect((await claim()).status).toBe(201);
     const users = await UserModel.find({ username: "alice" });
     expect(users.map((u) => u.email)).toEqual(["bob@example.com"]);
+    expect(await MessageModel.countDocuments()).toBe(0);
   });
 
   it("never releases a verified username, even with an old code", async () => {

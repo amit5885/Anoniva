@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createUser, jsonRequest } from "../setup/helpers";
-import UserModel from "@/model/User";
+import { addMessages, createUser, getInbox, jsonRequest } from "../setup/helpers";
 
 const { getServerSession } = vi.hoisted(() => ({ getServerSession: vi.fn() }));
 vi.mock("next-auth/next", () => ({ getServerSession }));
@@ -38,27 +37,27 @@ describe("inbox", () => {
   });
 
   it("lists messages newest first", async () => {
-    await createUser({
-      messages: [
-        { content: "old", createdAt: new Date("2026-01-01") },
-        { content: "new", createdAt: new Date("2026-02-01") },
-      ],
-    });
+    await createUser();
+    await addMessages("alice", [
+      { content: "old", createdAt: new Date("2026-01-01") },
+      { content: "new", createdAt: new Date("2026-02-01") },
+    ]);
     const { messages } = await (await getMessages())!.json();
     expect(messages.map((m: { content: string }) => m.content)).toEqual(["new", "old"]);
   });
 
   it("deletes only the owner's message", async () => {
-    const alice = await createUser({ messages: [{ content: "mine" }] });
-    const bob = await createUser({
-      username: "bob",
-      email: "bob@example.com",
-      messages: [{ content: "bob's" }],
-    });
-    expect((await remove(String(bob.messages[0]._id))).status).toBe(404);
-    expect((await remove(String(alice.messages[0]._id))).status).toBe(200);
-    expect((await UserModel.findById(alice._id))!.messages).toHaveLength(0);
-    expect((await UserModel.findById(bob._id))!.messages).toHaveLength(1);
+    await createUser();
+    await createUser({ username: "bob", email: "bob@example.com" });
+    const [mine] = await addMessages("alice", [{ content: "mine" }]);
+    const [bobs] = await addMessages("bob", [{ content: "bob's" }]);
+
+    expect((await getMessages().then((res) => res!.json())).messages).toHaveLength(1);
+    expect((await remove(String(bobs._id))).status).toBe(404);
+    expect((await remove("not-an-id")).status).toBe(404);
+    expect((await remove(String(mine._id))).status).toBe(200);
+    expect(await getInbox("alice")).toHaveLength(0);
+    expect(await getInbox("bob")).toHaveLength(1);
   });
 
   it("turns receiving messages off and on", async () => {

@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import MessageModel, { type Message } from "@/model/Message";
 import UserModel from "@/model/User";
 
 export const PASSWORD = "correct-horse";
@@ -12,7 +13,6 @@ export function createUser(overrides: Record<string, unknown> = {}) {
     verifyCodeExpiry: new Date(Date.now() + 15 * 60_000),
     isVerified: true,
     isAcceptingMessages: true,
-    messages: [],
     ...overrides,
   });
 }
@@ -26,4 +26,17 @@ export function jsonRequest(
     headers: { "content-type": "application/json", "x-forwarded-for": ip },
     body: JSON.stringify(body),
   });
+}
+
+export async function addMessages(username: string, messages: Partial<Message>[]) {
+  const user = await UserModel.exists({ username });
+  return MessageModel.create(
+    messages.map((message) => ({ recipientId: user!._id, ...message })),
+  );
+}
+
+/** Stored messages of a user, oldest first. */
+export async function getInbox(username = "alice") {
+  const user = await UserModel.exists({ username });
+  return MessageModel.find({ recipientId: user!._id }).sort({ _id: 1 }).lean();
 }

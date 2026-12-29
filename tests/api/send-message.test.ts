@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { POST } from "@/app/api/send-message/route";
-import UserModel from "@/model/User";
-import { createUser, jsonRequest } from "../setup/helpers";
+import { createUser, getInbox, jsonRequest } from "../setup/helpers";
 
 const storedMessages = async (username = "alice") =>
-  (await UserModel.findOne({ username }))!.messages.map((m) => m.content);
+  (await getInbox(username)).map((m) => m.content);
 
 describe("POST /api/send-message", () => {
   it("delivers an anonymous message", async () => {

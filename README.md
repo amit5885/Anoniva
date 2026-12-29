@@ -48,6 +48,15 @@ A message becomes public only when its owner replies to it. Two kinds of message
 
 Public pages and APIs must not expose message ids, because a MongoDB id contains the time the message was sent. Profile pages are hidden from search engines.
 
+## Moving old messages
+
+Messages used to be stored inside user records and now have their own `messages` collection. A database from before this change needs a one-time move:
+
+1. Back up the database.
+2. Deploy the new version and wait until it is live everywhere. Older messages are hidden until the next step finishes.
+3. Copy the messages: `node --env-file=.env scripts/move-messages.mjs`. It checks the counts, keeps the originals and is safe to rerun.
+4. Check the app, then remove the old copies: `node --env-file=.env scripts/move-messages.mjs --delete-old`. Do this soon, because messages that users delete still exist in the old copies.
+
 ## Tests
 
 ```bash

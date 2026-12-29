@@ -1,9 +1,8 @@
 import { Types } from "mongoose";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createUser, jsonRequest } from "../setup/helpers";
+import { addMessages, createUser, getInbox, jsonRequest } from "../setup/helpers";
 import BlockModel from "@/model/Block";
 import MessageSenderModel from "@/model/MessageSender";
-import UserModel from "@/model/User";
 import { getSenderHash } from "@/lib/sender";
 
 const { getServerSession } = vi.hoisted(() => ({ getServerSession: vi.fn() }));
@@ -22,10 +21,8 @@ const signInAs = (username: string) =>
   getServerSession.mockResolvedValue({ user: { email: `${username}@example.com` } });
 const send = (content: string, ip = BAD_IP, username = "alice") =>
   sendMessage(jsonRequest({ username, content }, { ip }));
-const inbox = async (username = "alice") =>
-  (await UserModel.findOne({ username }))!.messages;
 const contents = async (username = "alice") =>
-  (await inbox(username)).map((m) => m.content);
+  (await getInbox(username)).map((m) => m.content);
 const block = async (id: unknown) => blockSender(request, params(String(id)));
 
 beforeEach(async () => {
@@ -37,7 +34,7 @@ beforeEach(async () => {
 describe("blocking a sender", () => {
   it("silently drops their messages but delivers everyone else's", async () => {
     const before = await (await send("first")).json();
-    expect((await block((await inbox())[0]._id)).status).toBe(200);
+    expect((await block((await getInbox())[0]._id)).status).toBe(200);
 
     const res = await send("second");
     expect(res.status).toBe(200);
@@ -48,14 +45,14 @@ describe("blocking a sender", () => {
 
   it("applies only to the inbox that blocked them", async () => {
     await send("first");
-    await block((await inbox())[0]._id);
+    await block((await getInbox())[0]._id);
     await send("hello bob", BAD_IP, "bob");
     expect(await contents("bob")).toEqual(["hello bob"]);
   });
 
   it("ends after 30 days", async () => {
     await send("first");
-    await block((await inbox())[0]._id);
+    await block((await getInbox())[0]._id);
     const { expiresAt } = (await BlockModel.findOne())!;
     const days = (expiresAt.getTime() - Date.now()) / 86_400_000;
     expect(days).toBeCloseTo(30, 1);
@@ -68,7 +65,7 @@ describe("blocking a sender", () => {
   it("can be repeated without creating duplicates", async () => {
     await BlockModel.init();
     await send("first");
-    const id = (await inbox())[0]._id;
+    const id = (await getInbox())[0]._id;
     const results = await Promise.all([block(id), block(id), block(id)]);
     expect(results.map((r) => r.status)).toEqual([200, 200, 200]);
     expect(await BlockModel.countDocuments()).toBe(1);
@@ -76,7 +73,7 @@ describe("blocking a sender", () => {
 
   it("is refused without a session, and for other people's messages", async () => {
     await send("hello bob", BAD_IP, "bob");
-    const id = (await inbox("bob"))[0]._id;
+    const id = (await getInbox("bob"))[0]._id;
     expect((await block(id)).status).toBe(404);
     expect((await block("not-an-id")).status).toBe(404);
     expect((await block(new Types.ObjectId())).status).toBe(404);
@@ -87,22 +84,19 @@ describe("blocking a sender", () => {
   });
 
   it("explains when a message is too old", async () => {
-    await UserModel.updateOne(
-      { username: "alice" },
-      { $push: { messages: { content: "from last year" } } },
-    );
-    expect((await block((await inbox())[0]._id)).status).toBe(409);
+    await addMessages("alice", [{ content: "from last year" }]);
+    expect((await block((await getInbox())[0]._id)).status).toBe(409);
 
     await send("expired");
     await MessageSenderModel.updateMany({}, { expiresAt: new Date(Date.now() - 1000) });
-    expect((await block((await inbox())[1]._id)).status).toBe(409);
+    expect((await block((await getInbox())[1]._id)).status).toBe(409);
   });
 
   it("never blocks everyone when the IP is unknown", async () => {
     await send("first", "");
     expect(await contents()).toEqual(["first"]);
     expect(await MessageSenderModel.countDocuments()).toBe(0);
-    expect((await block((await inbox())[0]._id)).status).toBe(409);
+    expect((await block((await getInbox())[0]._id)).status).toBe(409);
   });
 });
 
@@ -123,7 +117,7 @@ describe("sender privacy", () => {
 
   it("deletes the sender code with the message", async () => {
     await send("first");
-    await deleteMessage(request, params(String((await inbox())[0]._id)));
+    await deleteMessage(request, params(String((await getInbox())[0]._id)));
     expect(await MessageSenderModel.countDocuments()).toBe(0);
   });
 

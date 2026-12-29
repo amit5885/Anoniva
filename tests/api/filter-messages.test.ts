@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createUser, jsonRequest } from "../setup/helpers";
+import { createUser, getInbox, jsonRequest } from "../setup/helpers";
 import UserModel from "@/model/User";
 import { isAbusive } from "@/lib/messageFilter";
 
@@ -16,9 +16,7 @@ import {
 const send = (content: string) =>
   sendMessage(jsonRequest({ username: "alice", content }));
 const filtered = async () =>
-  (await UserModel.findOne({ username: "alice" }))!.messages.map(
-    (m) => m.isFiltered ?? false,
-  );
+  (await getInbox()).map((m) => m.isFiltered ?? false);
 
 beforeEach(async () => {
   getServerSession.mockResolvedValue({ user: { email: "alice@example.com" } });

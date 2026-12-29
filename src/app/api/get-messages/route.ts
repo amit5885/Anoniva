@@ -1,5 +1,6 @@
 import { getServerSession } from "next-auth/next";
 import dbConnect from "@/lib/dbconnect";
+import MessageModel from "@/model/Message";
 import UserModel from "@/model/User";
 import { NextResponse } from "next/server";
 import { authOptions } from "../auth/[...nextauth]/options";
@@ -15,28 +16,22 @@ export async function GET() {
       );
     }
 
-    const dbUser = await UserModel.findOne({ email: session.user.email });
-    if (!dbUser) {
+    const user = await UserModel.exists({ email: session.user.email });
+    if (!user) {
       return NextResponse.json(
         { success: false, message: "User not found" },
         { status: 404 },
       );
     }
 
-    const userId = dbUser._id;
+    const messages = await MessageModel.find(
+      { recipientId: user._id },
+      { recipientId: 0 },
+    )
+      .sort({ createdAt: -1 })
+      .lean();
 
-    const user = await UserModel.aggregate([
-      { $match: { _id: userId } },
-      { $unwind: "$messages" },
-      { $sort: { "messages.createdAt": -1 } },
-      { $group: { _id: "$_id", messages: { $push: "$messages" } } },
-    ]);
-
-    // $unwind yields no rows when the user has no messages yet.
-    return NextResponse.json(
-      { success: true, messages: user[0]?.messages ?? [] },
-      { status: 200 },
-    );
+    return NextResponse.json({ success: true, messages }, { status: 200 });
   } catch (err) {
     if (err instanceof Error) {
       return NextResponse.json(

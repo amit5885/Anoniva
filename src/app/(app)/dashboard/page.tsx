@@ -1,6 +1,6 @@
 "use client";
 import { useState, useCallback, useEffect } from "react";
-import { Message } from "@/model/User";
+import type { Message } from "@/model/Message";
 import { useToast } from "@/hooks/use-toast";
 import { useSession } from "next-auth/react";
 import { useForm, useWatch } from "react-hook-form";

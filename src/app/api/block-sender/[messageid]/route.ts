@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/dbconnect";
 import { SENDER_LIFETIME_MS } from "@/lib/sender";
 import BlockModel from "@/model/Block";
+import MessageModel from "@/model/Message";
 import MessageSenderModel from "@/model/MessageSender";
 import UserModel from "@/model/User";
 import { authOptions } from "../../auth/[...nextauth]/options";
@@ -27,11 +28,11 @@ export async function POST(
     }
 
     await dbConnect();
-    const owner = await UserModel.exists({
-      email: session.user.email,
-      "messages._id": messageid,
-    });
-    if (!owner) {
+    const owner = await UserModel.exists({ email: session.user.email });
+    if (
+      !owner ||
+      !(await MessageModel.exists({ _id: messageid, recipientId: owner._id }))
+    ) {
       return failure("Message not found", 404);
     }
 

@@ -1,8 +1,10 @@
 import { getServerSession } from "next-auth/next";
 import dbConnect from "@/lib/dbconnect";
+import MessageModel from "@/model/Message";
 import UserModel from "@/model/User";
 import MessageSenderModel from "@/model/MessageSender";
 import { NextResponse } from "next/server";
+import { isValidObjectId } from "mongoose";
 import { authOptions } from "../../auth/[...nextauth]/options";
 
 export async function DELETE(
@@ -21,7 +23,7 @@ export async function DELETE(
 
   try {
     await dbConnect();
-    const dbUser = await UserModel.findOne({ email: session.user.email });
+    const dbUser = await UserModel.exists({ email: session.user.email });
     if (!dbUser) {
       return NextResponse.json(
         { success: false, message: "User not found" },
@@ -29,12 +31,14 @@ export async function DELETE(
       );
     }
 
-    const updateResult = await UserModel.updateOne(
-      { _id: dbUser._id },
-      { $pull: { messages: { _id: messageid } } },
-    );
+    const deleted =
+      isValidObjectId(messageid) &&
+      (await MessageModel.findOneAndDelete({
+        _id: messageid,
+        recipientId: dbUser._id,
+      }));
 
-    if (updateResult.modifiedCount === 0) {
+    if (!deleted) {
       return NextResponse.json(
         { success: false, message: "Message not found" },
         { status: 404 },
