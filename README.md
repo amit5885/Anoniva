@@ -32,6 +32,12 @@ The name is `SITE_NAME` in `src/lib/site.ts`. Colours for light and dark mode ar
 
 Copy `.env.sample` to `.env` and fill it in. Set `NEXTAUTH_URL` to the public URL of the app, because links in emails use it.
 
+## Password reset
+
+"Forgot password?" emails a link that works once, for 30 minutes. The database keeps only a keyed hash of it. The page answers the same whether or not the address has an account.
+
+A reset raises `sessionVersion` on the user. Every login carries the version it was made with and is checked against the database, so older logins stop working on every device. If the database can't be reached, the login is kept.
+
 ## Sender privacy and blocking
 
 Users never see who sent a message. To make blocking possible, the app stores a keyed hash of the sender's IP address and the recipient's account for each message. MongoDB deletes it after 30 days, or when the message is deleted. Blocks also last 30 days.

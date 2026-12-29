@@ -6,6 +6,7 @@ declare module "next-auth" {
     isVerified?: boolean;
     username?: string;
     isAcceptingMessages?: boolean;
+    sessionVersion?: number;
   }
   interface Session {
     user: User & DefaultSession["user"];
@@ -18,5 +19,6 @@ declare module "next-auth/jwt" {
     isVerified?: boolean;
     username?: string;
     isAcceptingMessages?: boolean;
+    sessionVersion?: number;
   }
 }

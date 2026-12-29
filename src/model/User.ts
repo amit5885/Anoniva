@@ -9,6 +9,9 @@ export interface User extends Document {
   isVerified: boolean;
   isAcceptingMessages: boolean;
   filterMessages: boolean;
+  resetTokenHash?: string;
+  resetTokenExpiry?: Date;
+  sessionVersion?: number;
 }
 
 const userSchema: Schema<User> = new Schema({
@@ -51,6 +54,11 @@ const userSchema: Schema<User> = new Schema({
     type: Boolean,
     default: true,
   },
+  // Set only while a password reset link is waiting to be used.
+  resetTokenHash: { type: String, index: true, sparse: true },
+  resetTokenExpiry: { type: Date },
+  // Raised by a password reset, which ends logins made before it. Absent means 0.
+  sessionVersion: { type: Number },
 });
 
 const UserModel =

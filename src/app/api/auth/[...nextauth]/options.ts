@@ -1,4 +1,5 @@
 import { NextAuthOptions } from "next-auth";
+import type { JWT } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 // import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
@@ -11,6 +12,27 @@ import {
   parseClientIp,
   TOO_MANY_ATTEMPTS,
 } from "@/lib/rateLimit";
+
+/** True if the account is gone or its password was reset after this login. */
+async function isLoginEnded(token: JWT): Promise<boolean> {
+  try {
+    await dbConnect();
+    const user = await UserModel.findById(token.sub)
+      .select("sessionVersion")
+      .lean();
+    return (
+      !user || (user.sessionVersion ?? 0) !== (token.sessionVersion ?? 0)
+    );
+  } catch (err) {
+    // Counting this as ended would delete the login cookie, so a short database
+    // outage would log everyone out. Messages can't be read without it anyway.
+    console.error(
+      "Error checking login:",
+      err instanceof Error ? err.message : err,
+    );
+    return false;
+  }
+}
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -70,6 +92,7 @@ export const authOptions: NextAuthOptions = {
               username: user.username,
               isVerified: user.isVerified,
               isAcceptingMessages: user.isAcceptingMessages,
+              sessionVersion: user.sessionVersion,
             };
           } else {
             throw new Error("Invalid password");
@@ -100,6 +123,10 @@ export const authOptions: NextAuthOptions = {
         token.isVerified = user.isVerified;
         token.username = user.username;
         token.isAcceptingMessages = user.isAcceptingMessages;
+        token.sessionVersion = user.sessionVersion;
+      } else if (await isLoginEnded(token)) {
+        // NextAuth answers a throw by removing the login cookie.
+        throw new Error("Login is no longer valid");
       }
       return token;
     },

@@ -111,6 +111,15 @@ const SigninPage = () => {
             )}
           />
 
+          <p className="text-right">
+            <Link
+              href="/forgot-password"
+              className="font-bold underline underline-offset-4"
+            >
+              Forgot password?
+            </Link>
+          </p>
+
           <Button
             type="submit"
             size="lg"
