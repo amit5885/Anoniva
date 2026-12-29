@@ -144,48 +144,52 @@ const MessageList = () => {
     ? "Loading messages…"
     : query
       ? "No messages match your search."
-      : "No messages to display.";
+      : view === "inbox"
+        ? "No messages to display. Share your link to get your first one."
+        : "No messages to display.";
 
   return (
-    <>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {TABS.map((tab) => (
+    <section aria-label="Messages" className="min-w-0">
+      <div className="flex flex-wrap gap-3">
+        <div className="flex grow flex-wrap gap-1 rounded-xl bg-secondary p-1 text-secondary-foreground">
+          {TABS.map((tab) => (
+            <Button
+              key={tab.view}
+              variant={view === tab.view ? "default" : "ghost"}
+              className="grow px-3"
+              aria-pressed={view === tab.view}
+              onClick={() => changeView(tab.view)}
+            >
+              {tab.label} ({counts[tab.view]})
+              {tab.view === "inbox" && counts.unread > 0 && (
+                <span className="rounded-full bg-destructive px-2 py-0.5 text-xs text-destructive-foreground">
+                  {counts.unread} new
+                </span>
+              )}
+            </Button>
+          ))}
+        </div>
+        <div className="flex grow basis-72 items-center gap-1">
+          <Input
+            type="search"
+            aria-label="Search messages"
+            placeholder="Search messages and replies"
+            maxLength={MAX_SEARCH_LENGTH}
+            onChange={(e) => search(e.target.value)}
+          />
           <Button
-            key={tab.view}
-            variant={view === tab.view ? "default" : "outline"}
-            aria-pressed={view === tab.view}
-            onClick={() => changeView(tab.view)}
+            aria-label="Refresh messages"
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            disabled={isLoading}
+            onClick={refresh}
           >
-            {tab.label} ({counts[tab.view]})
-            {tab.view === "inbox" && counts.unread > 0 && (
-              <span className="rounded-full bg-destructive px-2 py-0.5 text-xs text-destructive-foreground">
-                {counts.unread} new
-              </span>
-            )}
+            {isLoading ? <Loader2 className="animate-spin" /> : <RefreshCcw />}
           </Button>
-        ))}
-        <Button
-          aria-label="Refresh messages"
-          variant="outline"
-          disabled={isLoading}
-          onClick={refresh}
-        >
-          {isLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <RefreshCcw className="h-4 w-4" />
-          )}
-        </Button>
-        <Input
-          type="search"
-          aria-label="Search messages"
-          placeholder="Search messages and replies"
-          className="sm:ml-auto sm:w-72"
-          maxLength={MAX_SEARCH_LENGTH}
-          onChange={(e) => search(e.target.value)}
-        />
+        </div>
       </div>
-      <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="mt-5 grid items-start gap-4 md:grid-cols-2">
         {messages.map((message) => (
           <MessageCard
             key={String(message._id)}
@@ -194,10 +198,14 @@ const MessageList = () => {
             onChange={(changes) => handleChange(message, changes)}
           />
         ))}
-        {messages.length === 0 && !nextCursor && <p>{emptyText}</p>}
       </div>
+      {messages.length === 0 && !nextCursor && (
+        <p className="rounded-xl border-2 border-dashed border-input px-5 py-12 text-center text-lg font-semibold">
+          {emptyText}
+        </p>
+      )}
       {nextCursor && (
-        <div className="mt-4 flex justify-center">
+        <div className="mt-6 flex justify-center">
           <Button
             variant="outline"
             disabled={isLoading}
@@ -208,7 +216,7 @@ const MessageList = () => {
           </Button>
         </div>
       )}
-    </>
+    </section>
   );
 };
 

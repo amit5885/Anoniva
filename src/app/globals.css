@@ -41,9 +41,18 @@
   --radius-sm: calc(var(--radius) - 4px);
 }
 
-/* A paper slip with its bottom right corner folded over. */
+/*
+ * A paper slip with its bottom right corner folded over. Slips look the same in
+ * dark mode, so buttons on them use the light colours.
+ */
 @utility slip {
   --fold: 24px;
+  --ring: #1f1235;
+  --input: #1f1235;
+  --accent: rgb(31 18 53 / 0.12);
+  --accent-foreground: #1f1235;
+  --destructive: #b8250d;
+  --destructive-foreground: #ffffff;
   position: relative;
   border-radius: 6px;
   clip-path: polygon(

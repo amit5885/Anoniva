@@ -72,9 +72,9 @@ const PublicReplyDialog = ({
   return (
     <AlertDialog open={isOpen} onOpenChange={handleOpenChange}>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline" className="px-3">
           <MessageCircleReply />
-          {reply ? "Edit reply" : "Reply publicly"}
+          {reply ? "Edit reply" : "Reply"}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -101,8 +101,8 @@ const PublicReplyDialog = ({
         </div>
         <div>
           <p className="mb-2 text-sm font-medium">Preview</p>
-          <div className="max-h-48 overflow-y-auto rounded-md border p-4 text-sm wrap-anywhere">
-            <p className="font-semibold">{content}</p>
+          <div className="max-h-48 overflow-y-auto rounded-lg bg-secondary p-4 text-secondary-foreground wrap-anywhere">
+            <p className="font-heading text-lg font-bold">{content}</p>
             <p className="mt-2 whitespace-pre-wrap">{text || "…"}</p>
           </div>
         </div>

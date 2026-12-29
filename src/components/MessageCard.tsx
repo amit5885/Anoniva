@@ -1,26 +1,17 @@
 "use client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import axios from "axios";
 import dayjs from "dayjs";
-
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import relativeTime from "dayjs/plugin/relativeTime";
+import { Inbox, Star } from "lucide-react";
+import MessageMenu from "@/components/MessageMenu";
 import PublicReplyDialog from "@/components/PublicReplyDialog";
-import ReportMessageDialog from "@/components/ReportMessageDialog";
-import { Ban, Inbox, Star, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useSend } from "@/hooks/use-send";
 import type { Message } from "@/model/Message";
-import { useToast } from "@/hooks/use-toast";
-import axios, { AxiosError } from "axios";
-import { apiResponse } from "@/types/apiResponse";
+
+dayjs.extend(relativeTime);
+
+const SLIP_COLORS = ["bg-lemon", "bg-sky", "bg-white", "bg-mint"];
 
 type MessageCardProps = {
   message: Message;
@@ -29,41 +20,12 @@ type MessageCardProps = {
 };
 
 const MessageCard = ({ message, onDelete, onChange }: MessageCardProps) => {
-  const { toast } = useToast();
+  const send = useSend();
   const id = String(message._id);
-
-  /** Sends a request, then shows its message or the error. */
-  const send = async (
-    request: () => Promise<{ data: apiResponse }>,
-    errorText: string,
-    onSuccess?: () => void,
-  ) => {
-    try {
-      const result = await request();
-      toast({ title: result.data.message });
-      onSuccess?.();
-    } catch (error) {
-      const axiosError = error as AxiosError<apiResponse>;
-      toast({
-        title: "Error",
-        description: axiosError.response?.data.message ?? errorText,
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleDeleteConfirm = () =>
-    send(
-      () => axios.delete(`/api/delete-message/${id}`),
-      "Failed to delete message",
-      onDelete,
-    );
-
-  const handleBlockConfirm = () =>
-    send(
-      () => axios.post(`/api/block-sender/${id}`),
-      "Failed to block sender",
-    );
+  const sentAt = dayjs(message.createdAt);
+  // Taken from the sending time, so a message keeps its colour.
+  const color = SLIP_COLORS[sentAt.valueOf() % SLIP_COLORS.length];
+  const isRecent = dayjs().diff(sentAt, "day") < 7;
 
   const handleFavourite = () => {
     const isFavourite = !message.isFavourite;
@@ -82,118 +44,65 @@ const MessageCard = ({ message, onDelete, onChange }: MessageCardProps) => {
     );
 
   return (
-    <Card className="card-border">
-      <CardHeader>
-        <div className="flex justify-between items-center gap-2">
-          <CardTitle className="mr-auto min-w-0 wrap-anywhere">
-            {message.content}
-          </CardTitle>
+    <article className={`slip p-5 text-ink wrap-anywhere ${color}`}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 font-heading text-xl leading-snug font-bold">
+          {message.content}
+        </p>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="-mt-2 -mr-2 shrink-0"
+          aria-label="Favourite"
+          aria-pressed={!!message.isFavourite}
+          onClick={handleFavourite}
+        >
+          <Star
+            className={`size-6! ${message.isFavourite ? "fill-[#ff8a00]" : ""}`}
+          />
+        </Button>
+      </div>
 
-          <Button
-            variant="ghost"
-            size="icon"
-            className="shrink-0"
-            aria-label="Favourite"
-            aria-pressed={!!message.isFavourite}
-            onClick={handleFavourite}
-          >
-            <Star
-              className={
-                message.isFavourite ? "fill-amber-400 text-amber-500" : ""
-              }
-            />
-          </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" aria-label="Delete message">
-                <X className="h-5 w-5" />
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This action cannot be undone. This will permanently delete
-                  this message.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => {
-                    handleDeleteConfirm();
-                  }}
-                >
-                  Continue
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+      {message.reply && (
+        <div className="mt-3 rounded-lg bg-ink/8 px-4 py-3">
+          <p className="text-sm font-bold">You replied</p>
+          <p className="whitespace-pre-wrap">{message.reply}</p>
         </div>
-        <div className="flex items-center gap-2 text-sm">
-          <span className="text-sm">
-            {dayjs(message.createdAt).format("MMMM D, YYYY, h:mm A")}
-          </span>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 pr-3">
+        <div className="mr-auto flex items-center gap-2 text-sm">
+          <time
+            dateTime={sentAt.toISOString()}
+            title={sentAt.format("MMMM D, YYYY, h:mm A")}
+          >
+            {isRecent ? sentAt.fromNow() : sentAt.format("MMM D, YYYY")}
+          </time>
           {message.isUnread && (
-            <span className="rounded-full bg-destructive px-2 py-0.5 text-xs text-destructive-foreground">
+            <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-bold text-destructive-foreground">
               New
             </span>
           )}
         </div>
-      </CardHeader>
-
-      {message.reply && (
-        <CardContent className="text-sm wrap-anywhere">
-          <p className="font-medium">Your public reply</p>
-          <p className="mt-1 whitespace-pre-wrap">{message.reply}</p>
-        </CardContent>
-      )}
-
-      <CardContent className="flex flex-wrap gap-2">
-        {message.isFiltered && (
-          <Button variant="outline" size="sm" onClick={handleMoveToInbox}>
-            <Inbox />
-            Move to inbox
-          </Button>
-        )}
-        {message.canPublish && !message.isFiltered && (
-          <PublicReplyDialog
-            messageId={id}
-            content={message.content}
-            reply={message.reply}
-            onReplyChange={(reply) => onChange({ reply })}
-          />
-        )}
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="outline" size="sm">
-              <Ban />
-              Block sender
+        <div className="ml-auto flex items-center gap-1">
+          {message.isFiltered && (
+            <Button variant="outline" onClick={handleMoveToInbox}>
+              <Inbox />
+              Move to inbox
             </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Block this sender?</AlertDialogTitle>
-              <AlertDialogDescription>
-                You won&apos;t get messages from them for 30 days, and they
-                won&apos;t be told. Other people on the same Wi-Fi or network
-                may be blocked too. This can&apos;t be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleBlockConfirm}>
-                Block
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-        <ReportMessageDialog
-          messageId={id}
-          onReported={onDelete}
-        />
-      </CardContent>
-    </Card>
+          )}
+          {message.canPublish && !message.isFiltered && (
+            <PublicReplyDialog
+              messageId={id}
+              content={message.content}
+              reply={message.reply}
+              onReplyChange={(reply) => onChange({ reply })}
+            />
+          )}
+          <MessageMenu messageId={id} onRemoved={onDelete} />
+        </div>
+      </div>
+    </article>
   );
 };
 

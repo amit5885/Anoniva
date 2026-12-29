@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import axios, { AxiosError } from "axios";
-import { Flag } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,21 +10,25 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { REPORT_REASONS, type ReportReason } from "@/schemas/reportSchema";
 import { apiResponse } from "@/types/apiResponse";
 
 type ReportMessageDialogProps = {
   messageId: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onReported: () => void;
+  onCloseAutoFocus: (event: Event) => void;
 };
 
 const ReportMessageDialog = ({
   messageId,
+  open,
+  onOpenChange,
   onReported,
+  onCloseAutoFocus,
 }: ReportMessageDialogProps) => {
   const [reason, setReason] = useState<ReportReason | null>(null);
   const { toast } = useToast();
@@ -50,14 +53,14 @@ const ReportMessageDialog = ({
   };
 
   return (
-    <AlertDialog onOpenChange={() => setReason(null)}>
-      <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Flag />
-          Report
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
+    <AlertDialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        setReason(null);
+        onOpenChange(isOpen);
+      }}
+    >
+      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>Report this message?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -65,10 +68,10 @@ const ReportMessageDialog = ({
             To block the sender too, do that first.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <fieldset className="grid gap-3 text-sm">
-          <legend className="mb-3 font-medium">What&apos;s wrong with it?</legend>
+        <fieldset className="grid gap-1">
+          <legend className="mb-1 font-semibold">What&apos;s wrong with it?</legend>
           {Object.entries(REPORT_REASONS).map(([value, label]) => (
-            <label key={value} className="flex items-center gap-2">
+            <label key={value} className="flex min-h-8 items-center gap-2">
               <input
                 type="radio"
                 name={`report-reason-${messageId}`}
