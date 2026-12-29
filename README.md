@@ -36,6 +36,12 @@ Copy `.env.sample` to `.env` and fill it in. Set `NEXTAUTH_URL` to the public UR
 
 A new account must enter a 6-digit code that works for 15 minutes. The verify page can send a new code, which replaces the old one, 60 seconds after the last. Sign-ups and new codes together send at most 5 emails an hour to one address. Logging in to an unverified account with the right password opens the verify page.
 
+## Google login
+
+Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to show "Continue with Google". In Google Cloud, create an OAuth client of type "Web application" with the redirect URI `<your site>/api/auth/callback/google`.
+
+An email that already has a verified account logs in to that account. A new email picks a username first. Such an account has a random password, and "Forgot password?" can set a real one.
+
 ## Password reset
 
 "Forgot password?" emails a link that works once, for 30 minutes. The database keeps only a keyed hash of it. The page answers the same whether or not the address has an account.

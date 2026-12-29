@@ -1,7 +1,6 @@
 import { mongo } from "mongoose";
+import { claimUsername, saveSignup } from "@/lib/accounts";
 import dbConnect from "@/lib/dbconnect";
-import MessageModel from "@/model/Message";
-import UserModel from "@/model/User";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { signupSchema } from "@/schemas/signupSchema";
@@ -29,56 +28,18 @@ export async function POST(request: Request) {
       return tooManyAttempts(retryAfter);
     }
 
-    const now = new Date();
-    const usernameHolder = await UserModel.findOne({ username });
-    const heldByOther = usernameHolder && usernameHolder.email !== email;
-
-    if (heldByOther && usernameHolder.isVerified) {
-      return badRequest("User already exists");
-    }
-    if (heldByOther && usernameHolder.verifyCodeExpiry > now) {
-      return badRequest(
-        "Username is reserved by an unfinished signup, please try again in 15 minutes",
-      );
-    }
-
-    const existingUserByEmail = await UserModel.findOne({ email });
-    if (existingUserByEmail?.isVerified) {
-      return badRequest("User already exists");
-    }
-
-    if (heldByOther) {
-      // Release a name held by a signup that was never finished. The filter is
-      // repeated so an account that has changed since the check is kept.
-      const { deletedCount } = await UserModel.deleteOne({
-        _id: usernameHolder._id,
-        isVerified: false,
-        verifyCodeExpiry: { $lte: now },
-      });
-      if (deletedCount === 1) {
-        await MessageModel.deleteMany({ recipientId: usernameHolder._id });
-      }
+    const problem = await claimUsername(username, email);
+    if (problem) {
+      return badRequest(problem);
     }
 
     const code = createVerifyCode();
-    const pendingSignup = {
+    await saveSignup(email, {
       username,
       password: await bcrypt.hash(password, 10),
       ...code,
-    };
-
-    if (existingUserByEmail) {
-      existingUserByEmail.set(pendingSignup);
-      await existingUserByEmail.save();
-    } else {
-      await UserModel.create({
-        ...pendingSignup,
-        email,
-        isVerified: false,
-        isAcceptingMessages: true,
-        emailAlerts: true,
-      });
-    }
+      isVerified: false,
+    });
 
     //Send verification email
     const emailResponse = await sendVerificationEmail(

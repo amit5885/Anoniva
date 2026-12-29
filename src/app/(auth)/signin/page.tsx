@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import GoogleLogin from "@/components/GoogleLogin";
 import { Loader2 } from "lucide-react";
 import { signIn } from "next-auth/react";
 
@@ -142,6 +143,9 @@ const SigninPage = () => {
           </Button>
         </form>
       </Form>
+      <Suspense>
+        <GoogleLogin />
+      </Suspense>
       <p className="mt-6 text-center">
         Don&apos;t have a page yet?{" "}
         <Link

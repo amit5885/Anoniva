@@ -1,6 +1,6 @@
 "use client";
 import { SITE_URL } from "@/lib/site";
-import { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import GoogleLogin from "@/components/GoogleLogin";
 import { Loader2 } from "lucide-react";
 
 type UsernameCheck = {
@@ -210,6 +211,9 @@ const SignupPage = () => {
           </Button>
         </form>
       </Form>
+      <Suspense>
+        <GoogleLogin />
+      </Suspense>
       <p className="mt-6 text-center">
         Already have a page?{" "}
         <Link

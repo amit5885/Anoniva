@@ -1,17 +1,36 @@
 import { NextAuthOptions } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
-// import GoogleProvider from "next-auth/providers/google";
+import GoogleProvider, { type GoogleProfile } from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/dbconnect";
-import UserModel from "@/model/User";
-import { Types } from "mongoose";
+import { createGoogleSignupToken } from "@/lib/googleSignup";
+import UserModel, { type User } from "@/model/User";
 import { NOT_VERIFIED, signinSchema } from "@/schemas/signinSchema";
 import {
   checkRateLimit,
   parseClientIp,
   TOO_MANY_ATTEMPTS,
 } from "@/lib/rateLimit";
+
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+
+/** What a login keeps about the account. */
+function toLogin(user: User) {
+  return {
+    id: String(user._id),
+    email: user.email,
+    username: user.username,
+    isVerified: user.isVerified,
+    isAcceptingMessages: user.isAcceptingMessages,
+    sessionVersion: user.sessionVersion,
+  };
+}
+
+function findVerifiedUser(email: string) {
+  return UserModel.findOne({ email, isVerified: true });
+}
 
 /** True if the account is gone or its password was reset after this login. */
 async function isLoginEnded(token: JWT): Promise<boolean> {
@@ -82,18 +101,7 @@ export const authOptions: NextAuthOptions = {
             if (!user.isVerified) {
               throw new Error(NOT_VERIFIED + user.username);
             }
-            const userId =
-              user._id instanceof Types.ObjectId
-                ? user._id.toString()
-                : String(user._id);
-            return {
-              id: userId,
-              email: user.email,
-              username: user.username,
-              isVerified: user.isVerified,
-              isAcceptingMessages: user.isAcceptingMessages,
-              sessionVersion: user.sessionVersion,
-            };
+            return toLogin(user);
           } else {
             throw new Error("Invalid password");
           }
@@ -113,14 +121,51 @@ export const authOptions: NextAuthOptions = {
         }
       },
     }),
-    // GoogleProvider
-    // GoogleProvider({
-    //   clientId: process.env.GOOGLE_CLIENT_ID!,
-    //   clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    // }),
+    // Google login is offered only when it is set up.
+    ...(googleClientId && googleClientSecret
+      ? [
+          GoogleProvider({
+            clientId: googleClientId,
+            clientSecret: googleClientSecret,
+          }),
+        ]
+      : []),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async signIn({ account, profile }) {
+      if (account?.provider !== "google") {
+        return true;
+      }
+      const { email, email_verified } = profile as GoogleProfile;
+      // An unconfirmed address could belong to someone else's account here.
+      if (!email || !email_verified) {
+        return false;
+      }
+      try {
+        await dbConnect();
+        if (await findVerifiedUser(email)) {
+          return true;
+        }
+        const token = await createGoogleSignupToken(email);
+        return `/choose-username?token=${token}`;
+      } catch (err) {
+        console.error(
+          "Error logging in with Google:",
+          err instanceof Error ? err.message : err,
+        );
+        return false;
+      }
+    },
+    async jwt({ token, user, account }) {
+      if (account?.provider === "google") {
+        // Google describes its own user, so use our account with that email.
+        const owner = await findVerifiedUser(user.email!);
+        if (!owner) {
+          throw new Error("No account for this Google login");
+        }
+        user = toLogin(owner);
+        token = { sub: user.id, email: user.email };
+      }
       if (user) {
         token._id = user._id?.toString();
         token.isVerified = user.isVerified;
@@ -145,6 +190,7 @@ export const authOptions: NextAuthOptions = {
   },
   pages: {
     signIn: "/signin",
+    error: "/signin",
   },
   session: {
     strategy: "jwt",

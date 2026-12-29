@@ -15,3 +15,9 @@ export const signupSchema = z.object({
     .string()
     .min(8, { message: "Password must be at least 8 characters" }),
 });
+
+export const chooseUsernameSchema = signupSchema.pick({ username: true });
+
+export const googleSignupSchema = chooseUsernameSchema.extend({
+  token: z.string().min(1).max(1000),
+});
