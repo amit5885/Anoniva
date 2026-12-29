@@ -33,10 +33,37 @@
   /* The same in light and dark mode. */
   --color-ink: #1f1235;
   --color-mint: #b9f0cf;
+  --color-lemon: #ffe666;
+  --color-sky: #a8dcff;
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
+}
+
+/* A paper slip with its bottom right corner folded over. */
+@utility slip {
+  --fold: 24px;
+  position: relative;
+  border-radius: 6px;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--fold)),
+    calc(100% - var(--fold)) 100%,
+    0 100%
+  );
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: var(--fold);
+    height: var(--fold);
+    background: rgb(31 18 53 / 0.22);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
 }
 
 @layer base {
@@ -56,7 +83,7 @@
     --muted-foreground: #5a3a5e;
     --accent: #ffe666;
     --accent-foreground: #1f1235;
-    --destructive: #c92a10;
+    --destructive: #b8250d;
     --destructive-foreground: #ffffff;
     --success: #1b6e3c;
     --border: #e3cfdc;

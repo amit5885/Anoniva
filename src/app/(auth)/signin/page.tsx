@@ -1,5 +1,4 @@
 "use client";
-import { SITE_NAME } from "@/lib/site";
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -21,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { signIn } from "next-auth/react";
 
-const SignupPage = () => {
+const SigninPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { toast } = useToast();
@@ -43,7 +42,6 @@ const SignupPage = () => {
       identifier: data.identifier,
       password: data.password,
     });
-    console.log(result);
     if (result?.error) {
       if (result.error === "CredentialsSignin") {
         toast({
@@ -69,70 +67,77 @@ const SignupPage = () => {
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen p-4">
-      <div className="w-full max-w-md space-y-8 bg-card text-card-foreground rounded-xl p-8">
-        <div className="text-center">
-          <h1 className="text-4xl font-extrabold tracking-tight lg-text-5xl mb-6">
-            Sign in to {SITE_NAME}
-          </h1>
-          <p>Sign in to get started </p>
-        </div>
+    <>
+      <h1 className="text-5xl leading-none font-extrabold tracking-tight">
+        Welcome back
+      </h1>
+      <p className="mt-3 mb-7 text-lg">Log in to read your messages.</p>
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              name="identifier"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email/Username</FormLabel>
-                  <FormControl>
-                    <Input placeholder="email/username" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+          <FormField
+            name="identifier"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email or username</FormLabel>
+                <FormControl>
+                  <Input
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-            <FormField
-              name="password"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Password</FormLabel>
-                  <FormControl>
-                    <Input placeholder="password" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <FormField
+            name="password"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Password</FormLabel>
+                <FormControl>
+                  <Input
+                    type="password"
+                    autoComplete="current-password"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait
-                </>
-              ) : (
-                "Sign in"
-              )}
-            </Button>
-          </form>
-        </Form>
-        <div>
-          <p>
-            Don&apos;t have an account?{" "}
-            <Link
-              href="/signup"
-              className="px-2 font-semibold underline underline-offset-4"
-            >
-              Sign up
-            </Link>
-          </p>
-        </div>
-      </div>
-    </div>
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait
+              </>
+            ) : (
+              "Log in"
+            )}
+          </Button>
+        </form>
+      </Form>
+      <p className="mt-6 text-center">
+        Don&apos;t have a page yet?{" "}
+        <Link
+          href="/signup"
+          className="font-bold underline underline-offset-4"
+        >
+          Create one
+        </Link>
+      </p>
+    </>
   );
 };
 
-export default SignupPage;
+export default SigninPage;

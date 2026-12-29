@@ -1,8 +1,8 @@
 "use client";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_URL } from "@/lib/site";
 import { useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
 import Link from "next/link";
 import { useDebounceCallback } from "usehooks-ts";
@@ -17,16 +17,22 @@ import {
   FormItem,
   FormLabel,
   FormControl,
+  FormDescription,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 
+type UsernameCheck = {
+  username: string;
+  message: string;
+  isAvailable: boolean;
+};
+
 const SignupPage = () => {
   const [username, setUsername] = useState("");
-  const [usernameMessage, setUsernameMessage] = useState("");
-  const [isCheckingUsername, setIsCheckingUsername] = useState(false);
+  const [usernameCheck, setUsernameCheck] = useState<UsernameCheck>();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const debounced = useDebounceCallback(setUsername, 300);
@@ -44,44 +50,49 @@ const SignupPage = () => {
   });
 
   useEffect(() => {
-    const checkUsernameUnique = async () => {
-      if (username) {
-        setIsCheckingUsername(true);
-        setUsernameMessage("");
+    if (!username) return;
+    // A slow answer about an earlier name must not replace a newer one.
+    let isOutdated = false;
 
-        try {
-          const response = await axios.get(
-            `/api/check-unique-user?username=${username}`,
-          );
-          console.log(response);
-          setUsernameMessage(response.data.message);
-        } catch (err) {
-          if (err instanceof Error) {
-            const axiosError = err as AxiosError<apiResponse>;
-            setUsernameMessage(
-              axiosError.response?.data.message ??
-                "Error while checking unique username.",
-            );
-          }
-        } finally {
-          setIsCheckingUsername(false);
-        }
+    const checkUsername = async () => {
+      let result: UsernameCheck;
+      try {
+        const { data } = await axios.get<apiResponse>(
+          "/api/check-unique-user",
+          { params: { username } },
+        );
+        result = { username, message: data.message, isAvailable: true };
+      } catch (err) {
+        const axiosError = err as AxiosError<apiResponse>;
+        result = {
+          username,
+          message:
+            axiosError.response?.data.message ??
+            "Error while checking unique username.",
+          isAvailable: false,
+        };
       }
+      if (!isOutdated) setUsernameCheck(result);
     };
 
-    checkUsernameUnique();
+    checkUsername();
+    return () => {
+      isOutdated = true;
+    };
   }, [username]);
+
+  const typedUsername = useWatch({ control: form.control, name: "username" });
+  // Shown only while it is about the name in the field.
+  const currentCheck =
+    typedUsername && usernameCheck?.username === typedUsername
+      ? usernameCheck
+      : undefined;
 
   const onSubmit = async (data: z.infer<typeof signupSchema>) => {
     setIsSubmitting(true);
 
     try {
-      const response = await axios.post<apiResponse>("/api/signup", data);
-      console.log(response);
-      toast({
-        title: "Signup successful",
-        description: response.data.message,
-      });
+      await axios.post<apiResponse>("/api/signup", data);
       router.replace(`/verify/${data.username}`);
     } catch (err) {
       if (err instanceof Error) {
@@ -98,98 +109,113 @@ const SignupPage = () => {
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen p-4">
-      <div className="w-full max-w-md space-y-8 bg-card text-card-foreground rounded-xl p-8">
-        <div className="text-center">
-          <h1 className="text-4xl font-extrabold tracking-tight lg-text-5xl mb-6">
-            Join {SITE_NAME}
-          </h1>
-          <p>Sign up to get started </p>
-        </div>
+    <>
+      <h1 className="text-5xl leading-none font-extrabold tracking-tight">
+        Make your page
+      </h1>
+      <p className="mt-3 mb-7 text-lg">Pick a name and start getting messages.</p>
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              name="username"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Username</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="username"
-                      {...field}
-                      onChange={(e) => {
-                        field.onChange(e);
-                        debounced(e.target.value);
-                      }}
-                    />
-                  </FormControl>
-                  {isCheckingUsername && <Loader2 className="animate-spin" />}
-                  {usernameMessage && (
-                    <p
-                      className={`text-sm ${usernameMessage === "Username is available" ? "text-success" : "text-destructive"}`}
-                    >
-                      {usernameMessage}
-                    </p>
-                  )}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+      <Form {...form}>
+        <form
+          noValidate
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="space-y-5"
+        >
+          <FormField
+            name="username"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <FormItem>
+                <FormLabel>Username</FormLabel>
+                <FormControl>
+                  <Input
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    {...field}
+                    onChange={(e) => {
+                      field.onChange(e);
+                      debounced(e.target.value);
+                    }}
+                  />
+                </FormControl>
+                <FormDescription className="wrap-anywhere text-foreground">
+                  Your link: {new URL(SITE_URL).host}/u/
+                  {typedUsername || "yourname"}
+                </FormDescription>
+                <p
+                  aria-live="polite"
+                  className={`text-sm font-medium empty:hidden ${currentCheck?.isAvailable ? "text-success" : "text-destructive"}`}
+                >
+                  {!fieldState.error && currentCheck?.message}
+                </p>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-            <FormField
-              name="email"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input placeholder="email" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <FormField
+            name="email"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email</FormLabel>
+                <FormControl>
+                  <Input type="email" autoComplete="email" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-            <FormField
-              name="password"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Password</FormLabel>
-                  <FormControl>
-                    <Input placeholder="password" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <FormField
+            name="password"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <FormItem>
+                <FormLabel>Password</FormLabel>
+                <FormControl>
+                  <Input
+                    type="password"
+                    autoComplete="new-password"
+                    {...field}
+                  />
+                </FormControl>
+                {!fieldState.error && (
+                  <FormDescription className="text-foreground">
+                    At least 8 characters.
+                  </FormDescription>
+                )}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait
-                </>
-              ) : (
-                "Sign up"
-              )}
-            </Button>
-          </form>
-        </Form>
-        <div>
-          <p>
-            Already have an account?{" "}
-            <Link
-              href="/signin"
-              className="px-2 font-semibold underline underline-offset-4"
-            >
-              Sign in
-            </Link>
-          </p>
-        </div>
-      </div>
-    </div>
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Please wait
+              </>
+            ) : (
+              "Create your page"
+            )}
+          </Button>
+        </form>
+      </Form>
+      <p className="mt-6 text-center">
+        Already have a page?{" "}
+        <Link
+          href="/signin"
+          className="font-bold underline underline-offset-4"
+        >
+          Log in
+        </Link>
+      </p>
+    </>
   );
 };
 

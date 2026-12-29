@@ -21,12 +21,12 @@ const Navbar = () => {
               Welcome, {user?.username || user?.email}
             </span>
             <Button variant="outline" onClick={() => signOut()}>
-              Logout
+              Log out
             </Button>
           </div>
         ) : (
           <Button asChild variant="outline">
-            <Link href="/signin">Login</Link>
+            <Link href="/signin">Log in</Link>
           </Button>
         )}
       </div>

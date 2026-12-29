@@ -3,6 +3,7 @@ import React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { verifySchema } from "@/schemas/verifySchema";
@@ -37,9 +38,8 @@ function VerifyAccount() {
         username: param.username,
         code: data.code,
       });
-      console.log(response);
       toast({
-        title: "Verify successful",
+        title: "Email verified",
         description: response.data.message,
       });
       router.replace(`/signin`);
@@ -47,7 +47,7 @@ function VerifyAccount() {
       if (err instanceof Error) {
         const axiosError = err as AxiosError<apiResponse>;
         toast({
-          title: "Signup failed",
+          title: "Verification failed",
           description: axiosError.response?.data.message,
           variant: "destructive",
         });
@@ -56,37 +56,58 @@ function VerifyAccount() {
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen p-4">
-      <div className="w-full max-w-md p-8 bg-card text-card-foreground rounded-xl">
-        <div className="text-center">
-          <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl mb-6">
-            Verify Account
-          </h1>
-        </div>
+    <>
+      <h1 className="text-5xl leading-none font-extrabold tracking-tight">
+        Check your email
+      </h1>
+      <p className="mt-3 mb-7 text-lg">We sent you a 6-digit code. Enter it to finish creating your page.</p>
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              name="code"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Verification Code</FormLabel>
-                  <FormControl>
-                    <Input placeholder="enter verification code" {...field} />
-                  </FormControl>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <FormField
+            name="code"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Verification code</FormLabel>
+                <FormControl>
+                  <Input
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    className="h-16 text-center font-heading text-3xl font-bold tracking-[0.3em]"
+                    {...field}
+                    onChange={(e) =>
+                      // Codes are often pasted with spaces around them.
+                      field.onChange(e.target.value.replace(/\D/g, "").slice(0, 6))
+                    }
+                  />
+                </FormControl>
 
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="flex justify-center items-center">
-              <Button type="submit">Verify</Button>
-            </div>
-          </form>
-        </Form>
-      </div>
-    </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={form.formState.isSubmitting}
+          >
+            Verify
+          </Button>
+        </form>
+      </Form>
+      <p className="mt-6 text-center">
+        No email? Check your spam folder, or{" "}
+        <Link
+          href="/signup"
+          className="font-bold underline underline-offset-4"
+        >
+          sign up again
+        </Link>{" "}
+        to get a new code.
+      </p>
+    </>
   );
 }
 
