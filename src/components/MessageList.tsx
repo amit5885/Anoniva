@@ -9,19 +9,27 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { Message } from "@/model/Message";
 import { MAX_SEARCH_LENGTH, type MessageView } from "@/schemas/messageListSchema";
-import { apiResponse } from "@/types/apiResponse";
+import type { apiResponse, MessageCounts } from "@/types/apiResponse";
 
 const TABS: { view: MessageView; label: string }[] = [
   { view: "inbox", label: "Inbox" },
+  { view: "favourites", label: "Favourites" },
   { view: "filtered", label: "Filtered" },
 ];
+
+const NO_COUNTS: MessageCounts = {
+  inbox: 0,
+  favourites: 0,
+  filtered: 0,
+  unread: 0,
+};
 
 const MessageList = () => {
   const [view, setView] = useState<MessageView>("inbox");
   const [query, setQuery] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [counts, setCounts] = useState({ inbox: 0, filtered: 0 });
+  const [counts, setCounts] = useState(NO_COUNTS);
   const [isLoading, setIsLoading] = useState(true);
   const latestRequest = useRef(0);
 
@@ -46,7 +54,14 @@ const MessageList = () => {
           cursor ? [...previous, ...loaded] : loaded,
         );
         setNextCursor(data.nextCursor ?? null);
-        setCounts(data.counts ?? { inbox: 0, filtered: 0 });
+        setCounts(data.counts ?? NO_COUNTS);
+
+        // The "New" labels stay until the next load. If this fails, the
+        // messages are simply still new next time.
+        const ids = loaded.filter((m) => m.isUnread).map((m) => m._id);
+        if (ids.length > 0) {
+          axios.post("/api/read-messages", { ids }).catch(() => {});
+        }
         return true;
       } catch (error) {
         if (isOutdated()) return false;
@@ -88,18 +103,40 @@ const MessageList = () => {
     }
   };
 
-  const handleDelete = (messageId: string) => {
-    setMessages((previous) =>
-      previous.filter((message) => String(message._id) !== messageId),
-    );
-    setCounts((previous) => ({ ...previous, [view]: previous[view] - 1 }));
+  const updateCounts = (changes: Partial<MessageCounts>) =>
+    setCounts((previous) => ({
+      inbox: previous.inbox + (changes.inbox ?? 0),
+      favourites: previous.favourites + (changes.favourites ?? 0),
+      filtered: previous.filtered + (changes.filtered ?? 0),
+      unread: previous.unread + (changes.unread ?? 0),
+    }));
+
+  const removeFromList = (message: Message) =>
+    setMessages((previous) => previous.filter((m) => m._id !== message._id));
+
+  const handleDelete = (message: Message) => {
+    removeFromList(message);
+    updateCounts({
+      [message.isFiltered ? "filtered" : "inbox"]: -1,
+      favourites: message.isFavourite ? -1 : 0,
+      unread: message.isUnread && !message.isFiltered ? -1 : 0,
+    });
   };
 
-  const handleReplyChange = (messageId: string, reply?: string) => {
+  const handleChange = (message: Message, changes: Partial<Message>) => {
+    if (changes.isFavourite !== undefined) {
+      // Stays listed under Favourites until the next load, so it can be undone.
+      updateCounts({ favourites: changes.isFavourite ? 1 : -1 });
+    }
+    if (changes.isFiltered === false) {
+      updateCounts({ filtered: -1, inbox: 1 });
+      if (view === "filtered") {
+        removeFromList(message);
+        return;
+      }
+    }
     setMessages((previous) =>
-      previous.map((message) =>
-        String(message._id) === messageId ? { ...message, reply } : message,
-      ),
+      previous.map((m) => (m._id === message._id ? { ...m, ...changes } : m)),
     );
   };
 
@@ -120,6 +157,11 @@ const MessageList = () => {
             onClick={() => changeView(tab.view)}
           >
             {tab.label} ({counts[tab.view]})
+            {tab.view === "inbox" && counts.unread > 0 && (
+              <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs text-white">
+                {counts.unread} new
+              </span>
+            )}
           </Button>
         ))}
         <Button
@@ -148,8 +190,8 @@ const MessageList = () => {
           <MessageCard
             key={String(message._id)}
             message={message}
-            onMessageDelete={handleDelete}
-            onReplyChange={handleReplyChange}
+            onDelete={() => handleDelete(message)}
+            onChange={(changes) => handleChange(message, changes)}
           />
         ))}
         {messages.length === 0 && !nextCursor && <p>{emptyText}</p>}

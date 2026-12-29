@@ -37,7 +37,7 @@ describe("inbox", () => {
       success: true,
       messages: [],
       nextCursor: null,
-      counts: { inbox: 0, filtered: 0 },
+      counts: { inbox: 0, favourites: 0, filtered: 0, unread: 0 },
     });
   });
 

@@ -1,5 +1,13 @@
 import type { Message } from "@/model/Message";
 
+export interface MessageCounts {
+  inbox: number;
+  favourites: number;
+  filtered: number;
+  /** Unread messages in the whole inbox, whatever the search. */
+  unread: number;
+}
+
 export interface apiResponse {
   success: boolean;
   message: string;
@@ -7,5 +15,5 @@ export interface apiResponse {
   filterMessages?: boolean;
   messages?: Array<Message>;
   nextCursor?: string | null;
-  counts?: { inbox: number; filtered: number };
+  counts?: MessageCounts;
 }

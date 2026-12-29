@@ -112,6 +112,7 @@ describe("sender privacy", () => {
       "canPublish",
       "content",
       "createdAt",
+      "isUnread",
     ]);
   });
 

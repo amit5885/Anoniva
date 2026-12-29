@@ -80,6 +80,7 @@ export async function POST(request: Request) {
       content,
       createdAt: now,
       canPublish: true,
+      isUnread: true,
       ...(user.filterMessages && isAbusive(content) && { isFiltered: true }),
     });
 

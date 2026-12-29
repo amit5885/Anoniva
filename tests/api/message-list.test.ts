@@ -83,7 +83,7 @@ describe("search", () => {
   it("finds messages and replies in any case, only in the user's own inbox", async () => {
     const page = await list({ q: " PIZZA " });
     expect(page.contents.sort()).toEqual(["Do you like Pizza?", "Favourite food?"]);
-    expect(page.counts).toEqual({ inbox: 2, filtered: 1 });
+    expect(page.counts).toMatchObject({ inbox: 2, filtered: 1 });
     expect((await list({ q: "pizza", view: "filtered" })).contents).toEqual([
       "pizza, idiot",
     ]);

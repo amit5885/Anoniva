@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const MESSAGE_VIEWS = ["inbox", "filtered"] as const;
+export const MESSAGE_VIEWS = ["inbox", "favourites", "filtered"] as const;
 export type MessageView = (typeof MESSAGE_VIEWS)[number];
 
 export const MAX_SEARCH_LENGTH = 100;

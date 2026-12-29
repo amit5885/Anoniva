@@ -9,6 +9,12 @@ import { authOptions } from "../auth/[...nextauth]/options";
 
 const PAGE_SIZE = 20;
 
+const VIEW_FILTERS: Record<MessageView, QueryFilter<Message>> = {
+  inbox: { isFiltered: { $ne: true } },
+  favourites: { isFavourite: true },
+  filtered: { isFiltered: true },
+};
+
 function failure(message: string, status: number) {
   return NextResponse.json({ success: false, message }, { status });
 }
@@ -60,12 +66,13 @@ export async function GET(request: Request) {
       return failure("User not found", 404);
     }
 
+    const recipientId = user._id;
     const inView = (name: MessageView): QueryFilter<Message> => ({
-      recipientId: user._id,
-      isFiltered: name === "filtered" ? true : { $ne: true },
+      recipientId,
+      ...VIEW_FILTERS[name],
       ...searchFilter(q),
     });
-    const [rows, inbox, filtered] = await Promise.all([
+    const [rows, inbox, favourites, filtered, unread] = await Promise.all([
       MessageModel.find(
         { ...inView(view), ...olderThan(cursor) },
         { recipientId: 0 },
@@ -75,7 +82,13 @@ export async function GET(request: Request) {
         .limit(PAGE_SIZE + 1)
         .lean(),
       MessageModel.countDocuments(inView("inbox")),
+      MessageModel.countDocuments(inView("favourites")),
       MessageModel.countDocuments(inView("filtered")),
+      MessageModel.countDocuments({
+        recipientId,
+        ...VIEW_FILTERS.inbox,
+        isUnread: true,
+      }),
     ]);
 
     const messages = rows.slice(0, PAGE_SIZE);
@@ -88,7 +101,7 @@ export async function GET(request: Request) {
           rows.length > PAGE_SIZE
             ? `${last.createdAt.getTime()}_${last._id}`
             : null,
-        counts: { inbox, filtered },
+        counts: { inbox, favourites, filtered, unread },
       },
       { status: 200 },
     );

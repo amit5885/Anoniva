@@ -66,7 +66,7 @@ describe("filtering messages", () => {
     ]) {
       const page = await (await getMessages(listRequest(`view=${view}`))).json();
       expect(page.messages.map((m: { content: string }) => m.content)).toEqual([content]);
-      expect(page.counts).toEqual({ inbox: 1, filtered: 1 });
+      expect(page.counts).toMatchObject({ inbox: 1, filtered: 1 });
     }
   });
 
