@@ -28,6 +28,9 @@ export function jsonRequest(
   });
 }
 
+export const listRequest = (query = "") =>
+  new Request(`http://localhost/api/get-messages?${query}`);
+
 export async function addMessages(username: string, messages: Partial<Message>[]) {
   const user = await UserModel.exists({ username });
   return MessageModel.create(

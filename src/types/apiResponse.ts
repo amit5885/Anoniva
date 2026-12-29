@@ -6,4 +6,6 @@ export interface apiResponse {
   isAcceptingMessages?: boolean;
   filterMessages?: boolean;
   messages?: Array<Message>;
+  nextCursor?: string | null;
+  counts?: { inbox: number; filtered: number };
 }

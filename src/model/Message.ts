@@ -27,7 +27,7 @@ const messageSchema = new Schema<Message>(
   },
   { versionKey: false },
 );
-messageSchema.index({ recipientId: 1, createdAt: -1 });
+messageSchema.index({ recipientId: 1, createdAt: -1, _id: -1 });
 messageSchema.index(
   { recipientId: 1, repliedAt: -1 },
   { partialFilterExpression: { repliedAt: { $exists: true } } },

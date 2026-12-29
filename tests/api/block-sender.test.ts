@@ -1,6 +1,6 @@
 import { Types } from "mongoose";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { addMessages, createUser, getInbox, jsonRequest } from "../setup/helpers";
+import { addMessages, createUser, getInbox, jsonRequest, listRequest } from "../setup/helpers";
 import BlockModel from "@/model/Block";
 import MessageSenderModel from "@/model/MessageSender";
 import { getSenderHash } from "@/lib/sender";
@@ -106,7 +106,7 @@ describe("sender privacy", () => {
     const stored = JSON.stringify(await MessageSenderModel.find().lean());
     expect(stored).not.toContain(BAD_IP);
 
-    const { messages } = await (await getMessages())!.json();
+    const { messages } = await (await getMessages(listRequest())).json();
     expect(Object.keys(messages[0]).sort()).toEqual([
       "_id",
       "canPublish",

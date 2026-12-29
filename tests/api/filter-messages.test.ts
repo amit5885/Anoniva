@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createUser, getInbox, jsonRequest } from "../setup/helpers";
+import { createUser, getInbox, jsonRequest, listRequest } from "../setup/helpers";
 import UserModel from "@/model/User";
 import { isAbusive } from "@/lib/messageFilter";
 
@@ -60,9 +60,14 @@ describe("filtering messages", () => {
     expect(await abusive.json()).toEqual(normal);
     expect(await filtered()).toEqual([false, true]);
 
-    const { messages } = await (await getMessages())!.json();
-    const marked = messages.filter((m: { isFiltered?: boolean }) => m.isFiltered);
-    expect(marked.map((m: { content: string }) => m.content)).toEqual(["fuck you"]);
+    for (const [view, content] of [
+      ["inbox", "nice work"],
+      ["filtered", "fuck you"],
+    ]) {
+      const page = await (await getMessages(listRequest(`view=${view}`))).json();
+      expect(page.messages.map((m: { content: string }) => m.content)).toEqual([content]);
+      expect(page.counts).toEqual({ inbox: 1, filtered: 1 });
+    }
   });
 
   it("is on for users created before the setting existed", async () => {

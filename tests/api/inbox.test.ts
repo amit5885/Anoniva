@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { addMessages, createUser, getInbox, jsonRequest } from "../setup/helpers";
+import { addMessages, createUser, getInbox, jsonRequest, listRequest } from "../setup/helpers";
 
 const { getServerSession } = vi.hoisted(() => ({ getServerSession: vi.fn() }));
 vi.mock("next-auth/next", () => ({ getServerSession }));
@@ -23,7 +23,7 @@ beforeEach(() => {
 describe("inbox", () => {
   it("requires a session", async () => {
     getServerSession.mockResolvedValue(null);
-    expect((await getMessages())!.status).toBe(401);
+    expect((await getMessages(listRequest())).status).toBe(401);
     expect((await getAccepting())!.status).toBe(401);
     expect((await setAccepting(jsonRequest({ acceptMessages: true })))!.status).toBe(401);
     expect((await remove("0".repeat(24))).status).toBe(401);
@@ -31,9 +31,14 @@ describe("inbox", () => {
 
   it("returns an empty list, not an error, for a new user", async () => {
     await createUser();
-    const res = (await getMessages())!;
+    const res = await getMessages(listRequest());
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ success: true, messages: [] });
+    expect(await res.json()).toEqual({
+      success: true,
+      messages: [],
+      nextCursor: null,
+      counts: { inbox: 0, filtered: 0 },
+    });
   });
 
   it("lists messages newest first", async () => {
@@ -42,7 +47,7 @@ describe("inbox", () => {
       { content: "old", createdAt: new Date("2026-01-01") },
       { content: "new", createdAt: new Date("2026-02-01") },
     ]);
-    const { messages } = await (await getMessages())!.json();
+    const { messages } = await (await getMessages(listRequest())).json();
     expect(messages.map((m: { content: string }) => m.content)).toEqual(["new", "old"]);
   });
 
@@ -52,7 +57,7 @@ describe("inbox", () => {
     const [mine] = await addMessages("alice", [{ content: "mine" }]);
     const [bobs] = await addMessages("bob", [{ content: "bob's" }]);
 
-    expect((await getMessages().then((res) => res!.json())).messages).toHaveLength(1);
+    expect((await getMessages(listRequest()).then((res) => res.json())).messages).toHaveLength(1);
     expect((await remove(String(bobs._id))).status).toBe(404);
     expect((await remove("not-an-id")).status).toBe(404);
     expect((await remove(String(mine._id))).status).toBe(200);

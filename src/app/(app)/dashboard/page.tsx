@@ -1,6 +1,5 @@
 "use client";
 import { useState, useCallback, useEffect } from "react";
-import type { Message } from "@/model/Message";
 import { useToast } from "@/hooks/use-toast";
 import { useSession } from "next-auth/react";
 import { useForm, useWatch } from "react-hook-form";
@@ -9,18 +8,14 @@ import { acceptMessageSchema } from "@/schemas/acceptMessageSchema";
 import axios, { AxiosError } from "axios";
 import { apiResponse } from "@/types/apiResponse";
 import { Button } from "@/components/ui/button";
-import { Loader2, RefreshCcw } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import MessageCard from "@/components/MessageCard";
+import MessageList from "@/components/MessageList";
 
 function DashboardPage() {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
   const [isSwitchLoading, setIsSwitchLoading] = useState(false);
   // null until the saved setting has loaded
   const [filterMessages, setFilterMessages] = useState<boolean | null>(null);
-  const [showFiltered, setShowFiltered] = useState(false);
 
   const { toast } = useToast();
 
@@ -35,21 +30,6 @@ function DashboardPage() {
   const { register, control, setValue } = form;
 
   const acceptMessages = useWatch({ control, name: "acceptMessages" });
-
-  // optimistic ui
-  const handleDeleteMessage = (messageId: string) => {
-    setMessages((prevMessages) =>
-      prevMessages.filter((msg) => msg._id?.toString() !== messageId),
-    );
-  };
-
-  const handleReplyChange = (messageId: string, reply?: string) => {
-    setMessages((prevMessages) =>
-      prevMessages.map((msg) =>
-        String(msg._id) === messageId ? ({ ...msg, reply } as Message) : msg,
-      ),
-    );
-  };
 
   const fetchAcceptMessage = useCallback(async () => {
     setIsSwitchLoading(true);
@@ -85,47 +65,16 @@ function DashboardPage() {
     }
   }, [toast]);
 
-  const fetchMessages = useCallback(
-    async (refresh: boolean = false) => {
-      setIsLoading(true);
-      setIsSwitchLoading(false);
-      try {
-        const response = await axios.get<apiResponse>("/api/get-messages");
-        setMessages(response?.data?.messages ?? []);
-        if (refresh) {
-          toast({
-            title: "Refreshed Messages",
-            description: "Showing latest messages",
-          });
-        }
-      } catch (error) {
-        const axiosError = error as AxiosError<apiResponse>;
-        toast({
-          title: "Error",
-          description:
-            axiosError.response?.data.message || "Failed to fetch messages",
-          variant: "destructive",
-        });
-      } finally {
-        setIsLoading(false);
-        setIsSwitchLoading(false);
-      }
-    },
-    [setIsLoading, setMessages, toast],
-  );
-
   useEffect(() => {
     if (!session || !session.user) return;
 
     // Loads from the API; the flagged setState is only the loading flag.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchMessages();
     fetchAcceptMessage();
     fetchFilterSetting();
   }, [
     session,
     setValue,
-    fetchMessages,
     fetchAcceptMessage,
     fetchFilterSetting,
   ]);
@@ -193,10 +142,6 @@ function DashboardPage() {
     });
   };
 
-  const filteredMessages = messages.filter((message) => message.isFiltered);
-  const inboxMessages = messages.filter((message) => !message.isFiltered);
-  const visibleMessages = showFiltered ? filteredMessages : inboxMessages;
-
   return (
     <div className="my-8 mx-4 md:mx-8 lg:mx-auto p-6 bg-white rounded w-full max-w-6xl">
       <h1 className="text-4xl font-bold mb-4">User Dashboard</h1>
@@ -241,50 +186,7 @@ function DashboardPage() {
       </div>
       <Separator />
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button
-          variant={showFiltered ? "outline" : "default"}
-          aria-pressed={!showFiltered}
-          onClick={() => setShowFiltered(false)}
-        >
-          Inbox ({inboxMessages.length})
-        </Button>
-        <Button
-          variant={showFiltered ? "default" : "outline"}
-          aria-pressed={showFiltered}
-          onClick={() => setShowFiltered(true)}
-        >
-          Filtered ({filteredMessages.length})
-        </Button>
-        <Button
-          aria-label="Refresh messages"
-          variant="outline"
-          onClick={(e) => {
-            e.preventDefault();
-            fetchMessages(true);
-          }}
-        >
-          {isLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <RefreshCcw className="h-4 w-4" />
-          )}
-        </Button>
-      </div>
-      <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
-        {visibleMessages.length > 0 ? (
-          visibleMessages.map((message) => (
-            <MessageCard
-              key={message._id?.toString()}
-              message={message}
-              onMessageDelete={handleDeleteMessage}
-              onReplyChange={handleReplyChange}
-            />
-          ))
-        ) : (
-          <p>No messages to display.</p>
-        )}
-      </div>
+      <MessageList />
     </div>
   );
 }
