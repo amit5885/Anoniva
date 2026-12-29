@@ -7,3 +7,5 @@ export const verifySchema = z.object({
 export const verifyRequestSchema = verifySchema.extend({
   username: z.string().min(1, { message: "Username is required" }),
 });
+
+export const resendCodeSchema = verifyRequestSchema.pick({ username: true });

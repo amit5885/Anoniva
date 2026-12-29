@@ -6,7 +6,7 @@ import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/dbconnect";
 import UserModel from "@/model/User";
 import { Types } from "mongoose";
-import { signinSchema } from "@/schemas/signinSchema";
+import { NOT_VERIFIED, signinSchema } from "@/schemas/signinSchema";
 import {
   checkRateLimit,
   parseClientIp,
@@ -73,15 +73,15 @@ export const authOptions: NextAuthOptions = {
             throw new Error("User not found");
           }
 
-          if (!user.isVerified) {
-            throw new Error("User is not verified");
-          }
-
           const isValidPassword = await bcrypt.compare(
             password,
             user.password,
           );
           if (isValidPassword) {
+            // Checked after the password, so only the owner learns this.
+            if (!user.isVerified) {
+              throw new Error(NOT_VERIFIED + user.username);
+            }
             const userId =
               user._id instanceof Types.ObjectId
                 ? user._id.toString()
@@ -99,9 +99,12 @@ export const authOptions: NextAuthOptions = {
           }
         } catch (err) {
           if (err instanceof Error) {
-            // NextAuth shows thrown messages on the sign-in page, so only this
-            // one may leave; database errors could reveal server details.
-            if (err.message === TOO_MANY_ATTEMPTS) {
+            // NextAuth shows thrown messages on the sign-in page, so only these
+            // may leave; database errors could reveal server details.
+            if (
+              err.message === TOO_MANY_ATTEMPTS ||
+              err.message.startsWith(NOT_VERIFIED)
+            ) {
               throw err;
             }
             console.log(err.message);

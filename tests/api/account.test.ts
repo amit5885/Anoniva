@@ -9,6 +9,7 @@ const { sendEmail } = vi.hoisted(() => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/resend", () => ({ resend: { emails: { send: sendEmail } } }));
 
 import { POST as signup } from "@/app/api/signup/route";
+import { POST as resend } from "@/app/api/resend-code/route";
 import { POST as verify } from "@/app/api/verify-code/route";
 import { GET as checkUsername } from "@/app/api/check-unique-user/route";
 
@@ -193,6 +194,97 @@ describe("POST /api/verify-code", () => {
       jsonRequest({ username: "alice", code: "123456" }),
     );
     expect(rightCode.status).toBe(429);
+  });
+});
+
+describe("POST /api/resend-code", () => {
+  const MINUTE = 60_000;
+  const request = async (username: unknown = "alice", ip?: string) => {
+    const res = await resend(jsonRequest({ username }, { ip }));
+    return {
+      status: res.status,
+      retryAfter: Number(res.headers.get("retry-after")),
+      message: (await res.json()).message as string,
+    };
+  };
+  /** An unverified account whose code was sent this long ago. */
+  const pendingUser = (sentMsAgo: number) =>
+    createUser({
+      isVerified: false,
+      verifyCodeExpiry: new Date(Date.now() + 15 * MINUTE - sentMsAgo),
+    });
+  const skipWait = () =>
+    UserModel.updateOne({}, { verifyCodeExpiry: new Date() });
+
+  it.each([MINUTE, 60 * MINUTE])(
+    "replaces a code sent %d ms ago",
+    async (sentMsAgo) => {
+      await pendingUser(sentMsAgo);
+      expect((await request()).status).toBe(200);
+
+      const user = (await UserModel.findOne({ username: "alice" }))!;
+      const { to, react } = sendEmail.mock.calls[0][0];
+      expect(to).toBe("alice@example.com");
+      expect(await render(react)).toContain(user.verifyCode);
+      const minutesLeft = (+user.verifyCodeExpiry - Date.now()) / MINUTE;
+      expect(minutesLeft).toBeGreaterThan(14.9);
+      expect(minutesLeft).toBeLessThanOrEqual(15);
+
+      const verifyWith = async (code: string) =>
+        (await verify(jsonRequest({ username: "alice", code }))).status;
+      expect(await verifyWith("123456")).toBe(400);
+      expect(await verifyWith(user.verifyCode)).toBe(200);
+    },
+  );
+
+  it("makes people wait 60 seconds, also right after signing up", async () => {
+    await signup(jsonRequest(newUser));
+    const res = await request("bob");
+    expect(res.status).toBe(429);
+    expect(res.retryAfter).toBeGreaterThan(55);
+    expect(res.retryAfter).toBeLessThanOrEqual(60);
+    expect(res.message).toContain(`${res.retryAfter} seconds`);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends one email for two requests at the same time", async () => {
+    await pendingUser(2 * MINUTE);
+    const results = await Promise.all([request(), request()]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 429]);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("limits emails to one address together with signup", async () => {
+    await signup(jsonRequest(newUser));
+    const statuses: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      await skipWait();
+      statuses.push((await request("bob", `198.51.100.${i}`)).status);
+    }
+    expect(statuses).toEqual([200, 200, 200, 200, 429]);
+    expect(sendEmail).toHaveBeenCalledTimes(5);
+  });
+
+  it("limits requests from one sender", async () => {
+    for (let i = 0; i < 20; i++) await request(`ghost${i}`, "192.0.2.1");
+    expect((await request("ghost", "192.0.2.1")).status).toBe(429);
+  });
+
+  it("refuses verified, unknown and crafted usernames", async () => {
+    await createUser({ verifyCodeExpiry: new Date(0) });
+    expect((await request("alice")).status).toBe(400);
+    expect((await request("ghost")).status).toBe(404);
+    for (const username of [{ $ne: null }, "", null, 5]) {
+      expect((await request(username)).status).toBe(400);
+    }
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect((await UserModel.findOne())!.verifyCode).toBe("123456");
+  });
+
+  it("reports failure when the email can't be sent", async () => {
+    await pendingUser(2 * MINUTE);
+    sendEmail.mockResolvedValue({ data: null, error: { message: "down" } });
+    expect((await request()).status).toBe(500);
   });
 });
 

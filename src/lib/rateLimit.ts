@@ -13,6 +13,7 @@ const LIMITS = {
   verifyCode: { max: 10, windowMs: 15 * MINUTE },
   signupPerIp: { max: 20, windowMs: 60 * MINUTE },
   signupPerEmail: { max: 5, windowMs: 60 * MINUTE },
+  resendCodePerIp: { max: 20, windowMs: 60 * MINUTE },
   forgotPasswordPerIp: { max: 20, windowMs: 60 * MINUTE },
   forgotPasswordPerEmail: { max: 5, windowMs: 60 * MINUTE },
   resetPasswordPerIp: { max: 20, windowMs: 60 * MINUTE },

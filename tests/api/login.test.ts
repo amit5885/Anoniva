@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CredentialsConfig } from "next-auth/providers/credentials";
 import { authOptions } from "@/app/api/auth/[...nextauth]/options";
+import { NOT_VERIFIED } from "@/schemas/signinSchema";
 import RateLimitModel from "@/model/RateLimit";
 import { createUser, PASSWORD } from "../setup/helpers";
 
@@ -23,16 +24,20 @@ describe("login", () => {
     });
   });
 
-  it("refuses a wrong password, unknown user and unverified user", async () => {
+  it("refuses a wrong password and an unknown user", async () => {
     await createUser();
-    await createUser({
-      username: "carol",
-      email: "carol@example.com",
-      isVerified: false,
-    });
     expect(await login("alice", "wrong-password")).toBeNull();
     expect(await login("ghost", PASSWORD)).toBeNull();
-    expect(await login("carol", PASSWORD)).toBeNull();
+  });
+
+  it("tells only the owner that the account is not verified", async () => {
+    await createUser({ isVerified: false });
+    for (const identifier of ["alice", "alice@example.com"]) {
+      await expect(login(identifier, PASSWORD)).rejects.toThrow(
+        `${NOT_VERIFIED}alice`,
+      );
+      expect(await login(identifier, "wrong-password")).toBeNull();
+    }
   });
 
   it.each([{ $ne: null }, { $regex: "^a" }, null, 5])(

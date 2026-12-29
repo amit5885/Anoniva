@@ -55,7 +55,7 @@ export async function POST(request: Request) {
         {
           success: false,
           message:
-            "Verification code has expired, please signup again to get a new code",
+            "Verification code has expired, please ask for a new one",
         },
         { status: 400 }
       );

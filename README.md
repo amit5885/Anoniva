@@ -32,6 +32,10 @@ The name is `SITE_NAME` in `src/lib/site.ts`. Colours for light and dark mode ar
 
 Copy `.env.sample` to `.env` and fill it in. Set `NEXTAUTH_URL` to the public URL of the app, because links in emails use it.
 
+## Email verification
+
+A new account must enter a 6-digit code that works for 15 minutes. The verify page can send a new code, which replaces the old one, 60 seconds after the last. Sign-ups and new codes together send at most 5 emails an hour to one address. Logging in to an unverified account with the right password opens the verify page.
+
 ## Password reset
 
 "Forgot password?" emails a link that works once, for 30 minutes. The database keeps only a keyed hash of it. The page answers the same whether or not the address has an account.

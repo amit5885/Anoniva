@@ -6,7 +6,7 @@ import * as z from "zod";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
-import { signinSchema } from "@/schemas/signinSchema";
+import { NOT_VERIFIED, signinSchema } from "@/schemas/signinSchema";
 import {
   Form,
   FormField,
@@ -49,6 +49,12 @@ const SigninPage = () => {
           description: "Incorrect username or password",
           variant: "destructive",
         });
+      } else if (result.error.startsWith(NOT_VERIFIED)) {
+        toast({
+          title: "Verify your email first",
+          description: "Enter the code we sent you, or ask for a new one.",
+        });
+        router.push(`/verify/${result.error.slice(NOT_VERIFIED.length)}`);
       } else {
         toast({
           title: "Error",

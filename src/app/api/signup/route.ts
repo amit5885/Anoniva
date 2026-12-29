@@ -1,4 +1,3 @@
-import { randomInt } from "node:crypto";
 import { mongo } from "mongoose";
 import dbConnect from "@/lib/dbconnect";
 import MessageModel from "@/model/Message";
@@ -8,8 +7,7 @@ import bcrypt from "bcryptjs";
 import { signupSchema } from "@/schemas/signupSchema";
 import { sendVerificationEmail } from "@/helpers/sendVerificationEmail";
 import { checkRateLimit, getClientIp, tooManyAttempts } from "@/lib/rateLimit";
-
-const CODE_LIFETIME_MS = 15 * 60_000;
+import { createVerifyCode } from "@/lib/verifyCode";
 
 function badRequest(message: string) {
   return NextResponse.json({ success: false, message }, { status: 400 });
@@ -62,12 +60,11 @@ export async function POST(request: Request) {
       }
     }
 
-    const verifyCode = randomInt(100000, 1000000).toString();
+    const code = createVerifyCode();
     const pendingSignup = {
       username,
       password: await bcrypt.hash(password, 10),
-      verifyCode,
-      verifyCodeExpiry: new Date(now.getTime() + CODE_LIFETIME_MS),
+      ...code,
     };
 
     if (existingUserByEmail) {
@@ -86,7 +83,7 @@ export async function POST(request: Request) {
     const emailResponse = await sendVerificationEmail(
       email,
       username,
-      verifyCode,
+      code.verifyCode,
     );
 
     if (!emailResponse.success) {

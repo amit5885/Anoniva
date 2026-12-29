@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import ResendCode from "@/components/ResendCode";
 
 function VerifyAccount() {
   const router = useRouter();
@@ -97,15 +98,18 @@ function VerifyAccount() {
           </Button>
         </form>
       </Form>
+      <p className="mt-8 mb-3 text-center">
+        No email, or an old code? Check your spam folder first.
+      </p>
+      <ResendCode username={param.username} />
       <p className="mt-6 text-center">
-        No email? Check your spam folder, or{" "}
+        Wrong email address?{" "}
         <Link
           href="/signup"
           className="font-bold underline underline-offset-4"
         >
-          sign up again
-        </Link>{" "}
-        to get a new code.
+          Sign up again
+        </Link>
       </p>
     </>
   );
