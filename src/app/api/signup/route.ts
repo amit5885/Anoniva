@@ -76,6 +76,7 @@ export async function POST(request: Request) {
         email,
         isVerified: false,
         isAcceptingMessages: true,
+        emailAlerts: true,
       });
     }
 

@@ -61,7 +61,12 @@ export async function GET(request: Request) {
     const { view, q, cursor } = parsed.data;
 
     await dbConnect();
-    const user = await UserModel.exists({ email: session.user.email });
+    // Opening the inbox allows the next new message email.
+    const user = await UserModel.findOneAndUpdate(
+      { email: session.user.email },
+      { $unset: { alertSent: 1 } },
+      { projection: { _id: 1 } },
+    );
     if (!user) {
       return failure("User not found", 404);
     }

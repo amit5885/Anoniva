@@ -13,6 +13,7 @@ export interface apiResponse {
   message: string;
   isAcceptingMessages?: boolean;
   filterMessages?: boolean;
+  emailAlerts?: boolean;
   messages?: Array<Message>;
   nextCursor?: string | null;
   counts?: MessageCounts;

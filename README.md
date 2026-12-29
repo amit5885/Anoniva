@@ -56,6 +56,10 @@ Reported messages leave the user's inbox and are saved in the `reports` collecti
 
 Messages with abusive words go to the "Filtered" tab of the dashboard instead of the inbox. The filter is on by default and each user can turn it off. It uses an English word list on the server, so messages are not sent to an outside service. Edit the words in `src/lib/messageFilter.ts`.
 
+## New message emails
+
+Users get one email about new messages, then no more until they open their inbox. The email never shows the message. It is on for new accounts and off for accounts made before this feature; everyone can change it in the inbox settings. These emails count towards the same Resend quota as sign-up codes and password resets.
+
 ## Public replies
 
 A message becomes public only when its owner replies to it. Two kinds of messages can never be published: filtered ones, and ones sent before senders were told about public replies (they have no `canPublish` field).

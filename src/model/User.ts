@@ -9,6 +9,8 @@ export interface User extends Document {
   isVerified: boolean;
   isAcceptingMessages: boolean;
   filterMessages: boolean;
+  emailAlerts?: boolean;
+  alertSent?: boolean;
   resetTokenHash?: string;
   resetTokenExpiry?: Date;
   sessionVersion?: number;
@@ -54,6 +56,10 @@ const userSchema: Schema<User> = new Schema({
     type: Boolean,
     default: true,
   },
+  // Absent means off: accounts made before alerts never agreed to them.
+  emailAlerts: { type: Boolean },
+  // Set by an alert, removed when the inbox is opened.
+  alertSent: { type: Boolean },
   // Set only while a password reset link is waiting to be used.
   resetTokenHash: { type: String, index: true, sparse: true },
   resetTokenExpiry: { type: Date },

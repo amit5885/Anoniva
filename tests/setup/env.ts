@@ -12,6 +12,10 @@ process.env.NEXTAUTH_URL = "https://app.example.com";
 process.env.RESEND_API_KEY = "re_test";
 process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test-key";
 
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: (await import("./after")).after,
+}));
 vi.spyOn(console, "log").mockImplementation(() => {});
 vi.spyOn(console, "error").mockImplementation(() => {});
 

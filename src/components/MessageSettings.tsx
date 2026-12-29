@@ -10,8 +10,8 @@ type SettingProps = {
   label: string;
   url: string;
   /** Name of the setting in the request and in the response. */
-  field: "acceptMessages" | "filterMessages";
-  responseField: "isAcceptingMessages" | "filterMessages";
+  field: "acceptMessages" | "filterMessages" | "emailAlerts";
+  responseField: "isAcceptingMessages" | "filterMessages" | "emailAlerts";
 };
 
 const Setting = ({ label, url, field, responseField }: SettingProps) => {
@@ -73,6 +73,12 @@ const MessageSettings = () => (
       url="/api/filter-messages"
       field="filterMessages"
       responseField="filterMessages"
+    />
+    <Setting
+      label="Email me about new messages"
+      url="/api/email-alerts"
+      field="emailAlerts"
+      responseField="emailAlerts"
     />
   </section>
 );

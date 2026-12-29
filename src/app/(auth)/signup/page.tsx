@@ -162,6 +162,10 @@ const SignupPage = () => {
                 <FormControl>
                   <Input type="email" autoComplete="email" {...field} />
                 </FormControl>
+                <FormDescription className="text-foreground">
+                  We&apos;ll also email you about new messages. You can turn
+                  that off.
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}

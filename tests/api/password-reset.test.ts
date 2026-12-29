@@ -4,18 +4,11 @@ import { render } from "react-email";
 import type { JWT } from "next-auth/jwt";
 import type { CredentialsConfig } from "next-auth/providers/credentials";
 import UserModel from "@/model/User";
+import { afterResponse } from "../setup/after";
 import { createUser, jsonRequest, PASSWORD } from "../setup/helpers";
 
-const { sendEmail, pending } = vi.hoisted(() => ({
-  sendEmail: vi.fn(),
-  pending: [] as Promise<void>[],
-}));
+const { sendEmail } = vi.hoisted(() => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/resend", () => ({ resend: { emails: { send: sendEmail } } }));
-// `after` works only inside a running Next.js server.
-vi.mock("next/server", async (original) => ({
-  ...(await original<typeof import("next/server")>()),
-  after: (task: () => Promise<void>) => void pending.push(task()),
-}));
 
 import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import { POST as forgotRoute } from "@/app/api/forgot-password/route";
@@ -33,7 +26,7 @@ async function send(
   ip?: string,
 ) {
   const res = await route(jsonRequest(body, { ip }));
-  await Promise.all(pending.splice(0));
+  await afterResponse();
   return { status: res.status, body: await res.json() };
 }
 const forgot = (email: unknown, ip?: string) => send(forgotRoute, { email }, ip);

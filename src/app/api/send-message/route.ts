@@ -6,7 +6,8 @@ import MessageModel from "@/model/Message";
 import MessageSenderModel from "@/model/MessageSender";
 import { isAbusive } from "@/lib/messageFilter";
 import { getSenderHash, SENDER_LIFETIME_MS } from "@/lib/sender";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { sendMessageAlert } from "@/helpers/sendMessageAlert";
 import { sendMessageSchema } from "@/schemas/messageSchema";
 import { checkRateLimit, getClientIp, tooManyAttempts } from "@/lib/rateLimit";
 
@@ -74,6 +75,7 @@ export async function POST(request: Request) {
       });
     }
 
+    const isFiltered = user.filterMessages && isAbusive(content);
     await MessageModel.create({
       _id: messageId,
       recipientId: user._id,
@@ -81,9 +83,12 @@ export async function POST(request: Request) {
       createdAt: now,
       canPublish: true,
       isUnread: true,
-      ...(user.filterMessages && isAbusive(content) && { isFiltered: true }),
+      ...(isFiltered && { isFiltered: true }),
     });
 
+    if (!isFiltered) {
+      after(() => sendMessageAlert(user._id as Types.ObjectId));
+    }
     return sent();
   } catch (err) {
     if (err instanceof Error) {
