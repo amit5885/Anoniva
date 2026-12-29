@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Logo from "@/components/Logo";
 import PublicReplies from "@/components/PublicReplies";
 import SendMessageForm from "@/components/SendMessageForm";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import dbConnect from "@/lib/dbconnect";
 import { findProfile, getPublicReplies } from "@/lib/publicReplies";
 
@@ -34,21 +34,33 @@ export default async function UserPage({ params }: Props) {
   const firstPage = await getPublicReplies(profile._id);
 
   return (
-    <div className="container mx-auto my-8 p-6 bg-card text-card-foreground rounded-xl max-w-4xl">
-      <h1 className="text-4xl font-bold text-center mb-6 tracking-tight text-primary">
-        Public Profile Link
-      </h1>
-
-      <SendMessageForm username={profile.username} />
-      <PublicReplies username={profile.username} firstPage={firstPage} />
-
-      <Separator className="my-6" />
-      <div className="text-center">
-        <div className="mb-4">Get Your Message Board</div>
-        <Link href={"/signup"}>
-          <Button>Create Your Account</Button>
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex items-center justify-between gap-4 px-5 py-4 md:px-8">
+        <Logo />
+        <Link
+          href="/signup"
+          className="py-2 font-bold underline underline-offset-4"
+        >
+          Get your own
         </Link>
-      </div>
+      </header>
+      <main className="grow">
+        <div className="mx-auto max-w-5xl px-5 pt-4 pb-12 md:px-8 md:pt-8 md:pb-16">
+          <h1 className="mb-7 max-w-2xl text-4xl leading-none font-extrabold tracking-tight wrap-anywhere md:text-6xl">
+            Send @{profile.username} an anonymous message
+          </h1>
+          <SendMessageForm username={profile.username} />
+        </div>
+        <PublicReplies username={profile.username} firstPage={firstPage} />
+      </main>
+      <footer className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 bg-card px-5 py-8 text-card-foreground">
+        <p className="font-heading text-xl font-bold">
+          Want anonymous messages too?
+        </p>
+        <Button asChild>
+          <Link href="/signup">Create your page</Link>
+        </Button>
+      </footer>
     </div>
   );
 }

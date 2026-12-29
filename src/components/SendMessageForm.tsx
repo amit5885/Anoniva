@@ -1,14 +1,11 @@
 "use client";
 import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
-import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import { messageSchema } from "@/schemas/messageSchema";
 import axios, { AxiosError } from "axios";
-import { apiResponse } from "@/types/apiResponse";
+import { Loader2, RefreshCcw } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
+import * as z from "zod";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
 import {
   Form,
   FormControl,
@@ -19,165 +16,153 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { MAX_MESSAGE_LENGTH, messageSchema } from "@/schemas/messageSchema";
+import { apiResponse } from "@/types/apiResponse";
+
+const FIRST_IDEAS = [
+  "What's a book, movie, or song that has had a lasting impact on you?",
+  "If you could instantly learn any new skill, what would it be and why?",
+  "What's something you've always wanted to try but haven't yet, and what's holding you back?",
+];
 
 const SendMessageForm = ({ username }: { username: string }) => {
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isSuggestLoading, setIsSuggestLoading] = useState<boolean>(false);
-  const [suggestedMessages, setSuggestedMessages] = useState<string[]>([
-    "What's a book, movie, or song that has had a lasting impact on you?",
-    "If you could instantly learn any new skill, what would it be and why?",
-    "What's something you've always wanted to try but haven't yet, and what's holding you back?",
-  ]);
-  const [error, setError] = useState<string | null>(null);
+  const [ideas, setIdeas] = useState(FIRST_IDEAS);
+  const [isLoadingIdeas, setIsLoadingIdeas] = useState(false);
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof messageSchema>>({
     resolver: zodResolver(messageSchema),
+    defaultValues: { content: "" },
   });
+  const { isSubmitting } = form.formState;
+  const content = useWatch({ control: form.control, name: "content" });
 
-  const messageContent = useWatch({ control: form.control, name: "content" });
-
-  const handleSuggestMessages = (message: string) => {
-    form.setValue("content", message);
+  const pickIdea = (idea: string) => {
+    form.setValue("content", idea, { shouldValidate: true });
+    // Also scrolls back up to the message on phones.
+    form.setFocus("content");
   };
 
   const onSubmit = async (data: z.infer<typeof messageSchema>) => {
-    setIsLoading(true);
     try {
       const response = await axios.post<apiResponse>("/api/send-message", {
         ...data,
         username,
       });
-      if (response) {
-        toast({
-          title: response.data.message,
-          variant: "default",
-        });
-      }
-      form.reset({ ...form.getValues(), content: "" });
+      toast({ title: response.data.message });
+      form.reset();
     } catch (error) {
       const axiosError = error as AxiosError<apiResponse>;
       toast({
         title: "Error",
         description:
-          axiosError.response?.data.message ?? "Failed to sent message",
+          axiosError.response?.data.message ?? "Failed to send message",
         variant: "destructive",
       });
-    } finally {
-      setIsLoading(false);
     }
   };
 
-  const fetchSuggestedMessages = async () => {
-    setIsSuggestLoading(true);
-    setError(null);
+  const loadIdeas = async () => {
+    setIsLoadingIdeas(true);
     try {
-      const response = await axios.post("/api/suggest-messages");
-      const messages = response.data.text
+      const { data } = await axios.post<{ text: string }>(
+        "/api/suggest-messages",
+      );
+      const newIdeas = data.text
         .split("||")
-        .map((msg: string) => msg.trim());
-      setSuggestedMessages(messages);
+        .map((idea) => idea.trim())
+        .filter(Boolean);
+      if (newIdeas.length === 0) throw new Error("No ideas returned");
+      setIdeas(newIdeas);
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Unknown error");
-      // Handle error appropriately
+      // The current ideas stay, so there is still something to pick.
+      const isLimited =
+        axios.isAxiosError(error) && error.response?.status === 429;
       toast({
-        title: "Error",
-        description: "Failed to fetch messages",
+        title: "Couldn't get new ideas",
+        description: isLimited
+          ? "Too many requests, please try again later"
+          : "Please try again in a moment",
         variant: "destructive",
       });
     } finally {
-      setIsSuggestLoading(false);
+      setIsLoadingIdeas(false);
     }
   };
 
   return (
-    <>
+    <div className="grid gap-10 lg:grid-cols-[3fr_2fr] lg:gap-14">
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
           <FormField
             control={form.control}
             name="content"
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>Send Anonymous Message to @{username}</FormLabel>
-                <FormControl>
-                  <Textarea placeholder="Type your message here" {...field} />
-                </FormControl>
-                <FormDescription>
+              <FormItem className="gap-4">
+                <div className="-rotate-1 rounded-md bg-lemon p-5 text-ink ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+                  <div className="mb-2 flex items-baseline justify-between gap-4">
+                    <FormLabel className="text-ink">Your message</FormLabel>
+                    <span className="text-sm">
+                      {content.length}/{MAX_MESSAGE_LENGTH}
+                    </span>
+                  </div>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Say the thing…"
+                      className="min-h-44 resize-none rounded-none border-0 bg-transparent p-0 font-heading text-2xl leading-snug font-bold text-ink placeholder:text-ink/65 focus-visible:ring-0 focus-visible:ring-offset-0"
+                      {...field}
+                    />
+                  </FormControl>
+                </div>
+                <FormMessage />
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full"
+                  disabled={isSubmitting || !content}
+                >
+                  {isSubmitting && <Loader2 className="animate-spin" />}
+                  {isSubmitting ? "Sending…" : "Send anonymously"}
+                </Button>
+                <FormDescription className="text-foreground">
                   @{username} won&apos;t see who you are. Your message may be
                   shown publicly if @{username} replies.
                 </FormDescription>
-                <FormMessage />
               </FormItem>
             )}
           />
-          <div className="flex justify-center">
-            {isLoading ? (
-              <Button disabled>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Sending...
-              </Button>
-            ) : (
-              <Button type="submit" disabled={isLoading || !messageContent}>
-                Send
-              </Button>
-            )}
-          </div>
         </form>
       </Form>
 
-      <div className="my-6 space-y-4">
-        <div className="space-y-2">
+      <section>
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <h2 className="text-2xl font-extrabold">Stuck? Try one</h2>
           <Button
-            onClick={() => {
-              fetchSuggestedMessages();
-            }}
-            disabled={isSuggestLoading}
-            className="my-4"
+            variant="ghost"
+            className="-mr-4"
+            disabled={isLoadingIdeas}
+            onClick={loadIdeas}
           >
-            {isSuggestLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Loading Suggestion...
-              </>
-            ) : (
-              <>Suggest Messages</>
-            )}
+            <RefreshCcw className={isLoadingIdeas ? "animate-spin" : ""} />
+            New ideas
           </Button>
         </div>
-        <p className="text-sm font-medium ">
-          Click on any message below to select it.
-        </p>
-        <Card>
-          <CardHeader>
-            <CardTitle>Messages</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col space-y-4">
-            {error ? (
-              <p className="text-destructive">{error}</p>
-            ) : isSuggestLoading ? (
-              <>
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-              </>
-            ) : (
-              suggestedMessages.map((message, index) => (
-                <Button
-                  key={index}
-                  variant="outline"
-                  onClick={() => handleSuggestMessages(message)}
-                >
-                  {message}
-                </Button>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </>
+        <ul className="grid gap-2.5">
+          {ideas.map((idea) => (
+            <li key={idea}>
+              <button
+                type="button"
+                className="w-full rounded-lg bg-card p-4 text-left font-semibold wrap-anywhere text-card-foreground ring-offset-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden"
+                onClick={() => pickIdea(idea)}
+              >
+                {idea}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 };
 

@@ -1,10 +1,14 @@
 import { z } from "zod";
 
+export const MAX_MESSAGE_LENGTH = 300;
+
 export const messageSchema = z.object({
   content: z
     .string()
-    .min(2, { message: "Content must be at least of 2 characters" })
-    .max(300, { message: "Content must be less than 300 characters" }),
+    .min(2, { message: "Message must be at least 2 characters" })
+    .max(MAX_MESSAGE_LENGTH, {
+      message: `Message can't be longer than ${MAX_MESSAGE_LENGTH} characters`,
+    }),
 });
 
 export const sendMessageSchema = messageSchema.extend({

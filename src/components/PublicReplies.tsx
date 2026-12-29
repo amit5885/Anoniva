@@ -3,7 +3,6 @@ import { useState } from "react";
 import axios from "axios";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import type { PublicReplyPage } from "@/lib/publicReplies";
 
@@ -12,6 +11,12 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   dateStyle: "long",
   timeZone: "UTC",
 });
+
+const SLIP_STYLES = [
+  "-rotate-1 bg-lemon",
+  "rotate-1 bg-sky",
+  "-rotate-1 bg-mint",
+];
 
 type PublicRepliesProps = {
   username: string;
@@ -48,33 +53,42 @@ const PublicReplies = ({ username, firstPage }: PublicRepliesProps) => {
   };
 
   return (
-    <section className="my-6">
-      <h2 className="mb-4 text-2xl font-semibold tracking-tight">
-        Replies from @{username}
-      </h2>
-      <div className="grid gap-4">
-        {replies.map(({ content, reply, repliedAt }) => (
-          <Card key={repliedAt} className="wrap-anywhere">
-            <CardHeader>
-              <CardTitle className="text-lg leading-snug">{content}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="whitespace-pre-wrap">{reply}</p>
-              <p className="mt-3 text-sm text-muted-foreground">
-                {dateFormat.format(new Date(repliedAt))}
+    <section className="overflow-x-clip bg-ink py-10 text-white md:py-14">
+      <div className="mx-auto max-w-5xl px-5 md:px-8">
+        <h2 className="mb-6 text-3xl font-extrabold wrap-anywhere md:text-4xl">
+          Answered by @{username}
+        </h2>
+        <div className="grid items-start gap-x-8 gap-y-7 md:grid-cols-2">
+          {replies.map(({ content, reply, repliedAt }, index) => (
+            <article key={repliedAt} className="min-w-0 wrap-anywhere">
+              <p
+                className={`rounded-md p-5 font-heading text-xl leading-snug font-bold text-ink ${SLIP_STYLES[index % SLIP_STYLES.length]}`}
+              >
+                {content}
               </p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-      {hasMore && (
-        <div className="mt-4 flex justify-center">
-          <Button variant="outline" disabled={isLoading} onClick={showMore}>
-            {isLoading && <Loader2 className="animate-spin" />}
-            Show more
-          </Button>
+              <div className="ml-6 rounded-b-lg bg-white/15 px-5 pt-5 pb-4">
+                <p className="whitespace-pre-wrap">{reply}</p>
+                <p className="mt-2 text-sm text-white/80">
+                  {dateFormat.format(new Date(repliedAt))}
+                </p>
+              </div>
+            </article>
+          ))}
         </div>
-      )}
+        {hasMore && (
+          <div className="mt-8 flex justify-center">
+            <Button
+              variant="outline"
+              className="border-white"
+              disabled={isLoading}
+              onClick={showMore}
+            >
+              {isLoading && <Loader2 className="animate-spin" />}
+              Show more
+            </Button>
+          </div>
+        )}
+      </div>
     </section>
   );
 };
